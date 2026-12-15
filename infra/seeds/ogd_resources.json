@@ -1,0 +1,28 @@
+[
+  {
+    "resource_id": "9ef84268-d588-465a-a308-a864a43d0070",
+    "title": "Current Daily Price of Various Commodities from Various Markets (Mandi) - Connectivity Smoke Test",
+    "sector": "Agriculture & Markets",
+    "target_table": "ogd_records",
+    "state_field": "state",
+    "district_field": "district",
+    "max_records": 200,
+    "enabled": true,
+    "notes": "Reliable always-live OGD API resource to verify DATA_GOV_API_KEY and pagination immediately. Add any resource_id from your data.gov.in API catalog below."
+  },
+  {
+    "resource_id": "REPLACE_WITH_SMART_CITIES_OR_INFRA_RESOURCE_ID",
+    "title": "Smart Cities Mission / Public Infrastructure Projects Dataset",
+    "sector": "Urban Infrastructure",
+    "target_table": "projects",
+    "state_field": "state_name",
+    "district_field": "city_name",
+    "name_field": "project_name",
+    "budget_field": "cost_in_crore",
+    "budget_multiplier": 10000000,
+    "status_field": "project_status",
+    "max_records": 2000,
+    "enabled": false,
+    "notes": "Copy any Smart Cities / PMGSY / Ministry infrastructure resource UUID from data.gov.in/apis -> set enabled: true."
+  }
+]

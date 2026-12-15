@@ -37,6 +37,25 @@ class Source(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
+class GeoRegion(Base):
+    """Canonical Local Government Directory (LGD) geography spine."""
+
+    __tablename__ = "geo_regions"
+
+    region_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    lgd_code: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    level: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # STATE, DISTRICT, SUBDISTRICT
+    parent_lgd_code: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    state_lgd_code: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    aliases_json: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("level", "lgd_code", name="uq_geo_regions_level_lgd"),
+    )
+
+
 class RawDocument(Base):
     __tablename__ = "raw_documents"
 
@@ -46,7 +65,7 @@ class RawDocument(Base):
     sha256_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     s3_key: Mapped[str] = mapped_column(Text, nullable=False)
     mime_type: Mapped[str] = mapped_column(String(128), nullable=False)
-    extractor_version: Mapped[str] = mapped_column(String(64), nullable=False, default="v0.1.0")
+    extractor_version: Mapped[str] = mapped_column(String(64), nullable=False, default="v0.2.0")
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (
@@ -62,7 +81,12 @@ class Department(Base):
     ministry_or_state: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     level: Mapped[str] = mapped_column(String(32), nullable=False)  # CENTRAL, STATE, PSU, MUNICIPAL
     parent_dept_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True)
+    official_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("name", "level", name="uq_departments_name_level"),
+    )
 
 
 class Tender(Base):
@@ -92,7 +116,7 @@ class DocumentVersion(Base):
     __tablename__ = "document_versions"
 
     version_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    parent_entity_type: Mapped[str] = mapped_column(String(32), nullable=False)  # TENDER, PROJECT, CIRCULAR
+    parent_entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
     parent_entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     version_num: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     doc_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("raw_documents.doc_id", ondelete="RESTRICT"), nullable=False)
@@ -138,6 +162,27 @@ class OfficialDirectory(Base):
     source_doc_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=False)
     as_of_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class OgdRecord(Base):
+    """Flexible structured store for any data.gov.in OGD API resource."""
+
+    __tablename__ = "ogd_records"
+
+    ogd_record_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    resource_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    resource_title: Mapped[str] = mapped_column(String(300), nullable=False)
+    sector: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    record_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    source_doc_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=False)
+    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("resource_id", "record_hash", name="uq_ogd_records_resource_hash"),
+    )
 
 
 class EntityLink(Base):

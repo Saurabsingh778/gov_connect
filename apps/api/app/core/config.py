@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,7 +16,14 @@ class Settings(BaseSettings):
     s3_secret_key: str = "minioadmin123"
     s3_bucket_raw_docs: str = "govconnect-raw-docs"
 
+    data_gov_api_key: str = Field(default="")
+    data_gov_in_api_key: str = Field(default="")
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def effective_data_gov_api_key(self) -> str:
+        return (self.data_gov_api_key or self.data_gov_in_api_key).strip()
 
 
 settings = Settings()

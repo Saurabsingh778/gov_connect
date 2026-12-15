@@ -1,32 +1,37 @@
 [
   {
-    "source_code": "ogd_data_gov_in_infra",
-    "portal_name": "Open Government Data (data.gov.in) - Public Infrastructure & Schemes",
+    "source_code": "lgd_geo_spine",
+    "portal_name": "Local Government Directory (LGD) - States & Districts",
+    "base_url": "https://lgdirectory.gov.in/",
+    "tier": "TIER_3_WEEKLY",
+    "polling_cron": "0 1 * * 0"
+  },
+  {
+    "source_code": "igod_gov_directory",
+    "portal_name": "Integrated Government Online Directory (IGOD)",
+    "base_url": "https://igod.gov.in/",
+    "tier": "TIER_3_WEEKLY",
+    "polling_cron": "0 2 * * 0"
+  },
+  {
+    "source_code": "ogd_data_gov_in",
+    "portal_name": "Open Government Data Platform India (data.gov.in)",
     "base_url": "https://api.data.gov.in/resource/",
     "tier": "TIER_2_DAILY",
-    "polling_cron": "0 2 * * *",
-    "access_method": "REST_API_JSON",
-    "auth_required": true,
-    "notes": "Official Indian OGD API. Requires free API key from data.gov.in. Zero CAPTCHA friction; ideal starter source for public projects and spend datasets."
+    "polling_cron": "0 3 * * *"
+  },
+  {
+    "source_code": "ocds_civicdatalab_bootstrap",
+    "portal_name": "CivicDataLab / OCDS Indian Public Procurement Datasets",
+    "base_url": "https://civicdataspace.in/",
+    "tier": "TIER_3_WEEKLY",
+    "polling_cron": "0 4 * * 0"
   },
   {
     "source_code": "cppp_central_tenders_feed",
-    "portal_name": "Central Public Procurement Portal (eProcure / CPPP) - Public Notices",
-    "base_url": "https://eprocure.gov.in/cppp/",
+    "portal_name": "Central Public Procurement Portal (eProcure / CPPP)",
+    "base_url": "https://eprocure.gov.in/eprocure/app",
     "tier": "TIER_1_HOURLY",
-    "polling_cron": "0 */4 * * *",
-    "access_method": "HTML_RSS_PDF",
-    "auth_required": false,
-    "notes": "Focus Phase 1 on open tender listings and corrigendum notice PDFs without automated CAPTCHA bypass. Respect polite crawl delays (>= 2s/request)."
-  },
-  {
-    "source_code": "public_official_directory_ogd",
-    "portal_name": "Public Departmental Directory & Sanctioned Strength (OGD / Ministry Directories)",
-    "base_url": "https://www.india.gov.in/my-government/whos-who",
-    "tier": "TIER_3_WEEKLY",
-    "polling_cron": "0 3 * * 0",
-    "access_method": "HTML_STRUCTURED_DIRECTORY",
-    "auth_required": false,
-    "notes": "Strictly limited to official designations, officer names, office emails (.gov.in/.nic.in), and jurisdiction. Passed through mandatory DPDP PII scrubber."
+    "polling_cron": "0 */4 * * *"
   }
 ]
