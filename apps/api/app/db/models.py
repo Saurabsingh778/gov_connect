@@ -1,0 +1,172 @@
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from geoalchemy2 import Geometry
+from sqlalchemy import (
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class Source(Base):
+    __tablename__ = "sources"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    source_code: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    portal_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    base_url: Mapped[str] = mapped_column(Text, nullable=False)
+    tier: Mapped[str] = mapped_column(String(32), nullable=False, default="TIER_2_DAILY")
+    polling_cron: Mapped[str] = mapped_column(String(64), nullable=False, default="0 2 * * *")
+    health_status: Mapped[str] = mapped_column(String(32), nullable=False, default="ACTIVE")
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class RawDocument(Base):
+    __tablename__ = "raw_documents"
+
+    doc_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sources.source_id", ondelete="RESTRICT"), nullable=False, index=True)
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    s3_key: Mapped[str] = mapped_column(Text, nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    extractor_version: Mapped[str] = mapped_column(String(64), nullable=False, default="v0.1.0")
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("source_id", "sha256_hash", name="uq_raw_documents_source_hash"),
+    )
+
+
+class Department(Base):
+    __tablename__ = "departments"
+
+    department_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    ministry_or_state: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    level: Mapped[str] = mapped_column(String(32), nullable=False)  # CENTRAL, STATE, PSU, MUNICIPAL
+    parent_dept_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class Tender(Base):
+    __tablename__ = "tenders"
+
+    tender_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    official_ref_no: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True, index=True)
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sources.source_id"), nullable=False, index=True)
+    estimated_value_inr: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
+    bid_open_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    bid_close_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="OPEN", index=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    geom: Mapped[Any | None] = mapped_column(Geometry(geometry_type="POINT", srid=4326), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("source_id", "official_ref_no", name="uq_tenders_source_ref"),
+    )
+
+
+class DocumentVersion(Base):
+    __tablename__ = "document_versions"
+
+    version_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    parent_entity_type: Mapped[str] = mapped_column(String(32), nullable=False)  # TENDER, PROJECT, CIRCULAR
+    parent_entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    version_num: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    doc_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("raw_documents.doc_id", ondelete="RESTRICT"), nullable=False)
+    extracted_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    diff_summary_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("parent_entity_id", "version_num", name="uq_doc_versions_entity_ver"),
+    )
+
+
+class Project(Base):
+    __tablename__ = "projects"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    official_project_code: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    sector: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True, index=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    district: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    sanctioned_budget_inr: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expected_completion: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="PLANNED", index=True)
+    geom: Mapped[Any | None] = mapped_column(Geometry(geometry_type="POINT", srid=4326), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class OfficialDirectory(Base):
+    __tablename__ = "official_directory"
+
+    record_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    department_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("departments.department_id"), nullable=False, index=True)
+    designation: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    officer_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    office_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    jurisdiction: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    sanctioned_strength: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    filled_strength: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source_doc_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=False)
+    as_of_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class EntityLink(Base):
+    __tablename__ = "entity_links"
+
+    link_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    from_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    from_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    to_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    to_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    relation_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    confidence_score: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_entity_links_from", "from_type", "from_id"),
+        Index("ix_entity_links_to", "to_type", "to_id"),
+        UniqueConstraint("from_type", "from_id", "to_type", "to_id", "relation_type", name="uq_entity_links_edge"),
+    )
+
+
+class Watchlist(Base):
+    __tablename__ = "watchlists"
+
+    watchlist_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    filter_query_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    alert_channel: Mapped[str] = mapped_column(String(32), nullable=False, default="EMAIL")
+    frequency: Mapped[str] = mapped_column(String(32), nullable=False, default="DAILY")
+    last_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

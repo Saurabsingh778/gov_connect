@@ -1,0 +1,66 @@
+{
+  "tenders": [
+    {
+      "official_ref_no": "UPPWD/2026/NH-91/CORR-01",
+      "title": "Four-laning and strengthening of Aligarh-Bulandshahr Corridor (Package II)",
+      "department_name": "Public Works Department, Uttar Pradesh",
+      "state": "Uttar Pradesh",
+      "district": "Aligarh",
+      "estimated_value_inr": "148500000.00",
+      "emd_amount_inr": "2970000.00",
+      "bid_open_date": "2026-12-01T10:00:00+05:30",
+      "bid_close_date": "2026-12-28T17:00:00+05:30",
+      "status": "EXTENDED",
+      "version_num": 2,
+      "is_corrigendum": true,
+      "parent_ref_no": "UPPWD/2026/NH-91/NIT-01",
+      "provenance": {
+        "source_code": "cppp_central_tenders_feed",
+        "source_url": "https://eprocure.gov.in/cppp/sample/nit-01-corr-01.pdf",
+        "raw_doc_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "page_number": 1,
+        "captured_at": "2026-12-13T07:00:00+05:30"
+      }
+    }
+  ],
+  "projects": [
+    {
+      "official_project_code": "NIP-UP-2026-0412",
+      "name": "Regional Multi-Modal Logistics Hub - Western UP",
+      "sector": "Transport & Logistics",
+      "department_name": "Ministry of Road Transport and Highways",
+      "state": "Uttar Pradesh",
+      "district": "Gautam Buddha Nagar",
+      "sanctioned_budget_inr": "4250000000.00",
+      "start_date": "2026-04-01",
+      "expected_completion": "2028-09-30",
+      "status": "IN_PROGRESS",
+      "provenance": {
+        "source_code": "ogd_data_gov_in_infra",
+        "source_url": "https://api.data.gov.in/resource/sample-infra-2026",
+        "raw_doc_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "page_number": null,
+        "captured_at": "2026-12-13T07:00:00+05:30"
+      }
+    }
+  ],
+  "officials": [
+    {
+      "department_name": "Public Works Department, Uttar Pradesh",
+      "designation": "Chief Engineer (National Highways)",
+      "officer_name": "Sample Nodal Officer",
+      "office_email": "ce.nh.uppwd@nic.in",
+      "jurisdiction": "Uttar Pradesh",
+      "sanctioned_strength": 420,
+      "filled_strength": 368,
+      "as_of_date": "2026-12-01",
+      "provenance": {
+        "source_code": "public_official_directory_ogd",
+        "source_url": "https://www.india.gov.in/my-government/whos-who",
+        "raw_doc_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "page_number": 1,
+        "captured_at": "2026-12-13T07:00:00+05:30"
+      }
+    }
+  ]
+}
