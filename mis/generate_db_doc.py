@@ -189,7 +189,7 @@ def generate_inventory_markdown(output_path: Path = Path("docs/DATABASE_INVENTOR
             "",
             "### How to Refresh This Document",
             "```bash",
-            "PYTHONPATH=.:apps/api python -m services.connectors.generate_db_doc",
+            "PYTHONPATH=.:apps/api python -m mis.generate_db_doc",
             "```",
             "",
         ]

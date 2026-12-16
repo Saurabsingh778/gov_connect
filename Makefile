@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate revision api test lint seed wave1 wave2 ingest-all
+.PHONY: up down logs migrate revision api test lint seed wave1 wave2 wave3 ingest-all db-doc
 
 up:
 	docker compose up -d
@@ -27,8 +27,14 @@ wave1:
 wave2:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline wave2
 
+wave3:
+	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline wave3
+
 ingest-all:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline all
+
+db-doc:
+	PYTHONPATH=.:apps/api python -m mis.generate_db_doc
 
 test:
 	PYTHONPATH=.:apps/api pytest -v tests/

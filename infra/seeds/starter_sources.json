@@ -33,5 +33,12 @@
     "base_url": "https://eprocure.gov.in/eprocure/app",
     "tier": "TIER_1_HOURLY",
     "polling_cron": "0 */4 * * *"
+  },
+  {
+    "source_code": "public_official_directory_ogd",
+    "portal_name": "Public Official Directory & Sanctioned Strength (india.gov.in / OGD)",
+    "base_url": "https://www.india.gov.in/my-government/whos-who",
+    "tier": "TIER_3_WEEKLY",
+    "polling_cron": "0 5 * * 0"
   }
 ]

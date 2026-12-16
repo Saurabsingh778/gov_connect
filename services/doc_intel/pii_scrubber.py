@@ -63,4 +63,4 @@ def is_allowed_official_email(email: str | None) -> bool:
     if not email or "@" not in email:
         return False
     domain = email.strip().lower().split("@", 1)[1]
-    return any(domain.endswith(suffix) for suffix in OFFICIAL_EMAIL_DOMAINS)
+    return any(domain == suffix.lstrip(".") or domain.endswith(suffix) for suffix in OFFICIAL_EMAIL_DOMAINS)

@@ -1,12 +1,13 @@
 """Wave 1 Connector: Local Government Directory (LGD) States & Districts Spine.
 
-Downloads official LGD CSV tables (with a built-in canonical 36 States/UTs fallback)
-and normalizes region names and aliases into `geo_regions`.
+Downloads official LGD CSV tables (with a built-in canonical 36 States/UTs fallback
+and optional local CSV overrides) and normalizes region names and aliases into `geo_regions`.
 """
 
 import csv
 import io
 import uuid
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -14,10 +15,10 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.db.models import GeoRegion
-from services.connectors.db_utils import get_or_create_source, record_raw_document
+from services.connectors.db_utils import get_or_create_source, record_raw_document, update_source_health
 from services.connectors.storage import archive_raw_bytes
 
-# Open community mirror of official LGD CSVs (Government Open Data License - India)
+# Open community mirrors of official LGD CSVs (Government Open Data License - India)
 LGD_STATES_CSV_URL = "https://raw.githubusercontent.com/ramseraph/opendata/master/lgd/data/states.csv"
 LGD_DISTRICTS_CSV_URL = "https://raw.githubusercontent.com/ramseraph/opendata/master/lgd/data/districts.csv"
 
@@ -111,7 +112,11 @@ def parse_lgd_csv(csv_text: str, level: str) -> list[dict[str, Any]]:
     return rows
 
 
-def ingest_lgd_spine(session: Session) -> dict[str, int]:
+def ingest_lgd_spine(
+    session: Session,
+    states_csv_path: Path | None = None,
+    districts_csv_path: Path | None = None,
+) -> dict[str, int]:
     source = get_or_create_source(
         session,
         source_code="lgd_geo_spine",
@@ -123,11 +128,25 @@ def ingest_lgd_spine(session: Session) -> dict[str, int]:
     states_rows: list[dict[str, Any]] = []
     districts_rows: list[dict[str, Any]] = []
 
-    with httpx.Client(timeout=30.0, follow_redirects=True, headers={"User-Agent": "GovConnect-Bot/0.2 (+https://github.com/Saurabsingh778/gov_connect)"}) as client:
+    if states_csv_path and states_csv_path.exists():
+        raw_bytes = states_csv_path.read_bytes()
+        artifact = archive_raw_bytes("lgd_geo_spine", raw_bytes, extension="csv")
+        record_raw_document(session, source.source_id, f"file://{states_csv_path.name}", artifact.sha256_hash, artifact.s3_key, "text/csv")
+        states_rows.extend(parse_lgd_csv(raw_bytes.decode("utf-8", errors="replace"), level="STATE"))
+
+    if districts_csv_path and districts_csv_path.exists():
+        raw_bytes = districts_csv_path.read_bytes()
+        artifact = archive_raw_bytes("lgd_geo_spine", raw_bytes, extension="csv")
+        record_raw_document(session, source.source_id, f"file://{districts_csv_path.name}", artifact.sha256_hash, artifact.s3_key, "text/csv")
+        districts_rows.extend(parse_lgd_csv(raw_bytes.decode("utf-8", errors="replace"), level="DISTRICT"))
+
+    with httpx.Client(timeout=30.0, follow_redirects=True, headers={"User-Agent": "GovConnect-Bot/0.3 (+https://github.com/Saurabsingh778/gov_connect)"}) as client:
         for url, level, bucket in (
             (LGD_STATES_CSV_URL, "STATE", states_rows),
             (LGD_DISTRICTS_CSV_URL, "DISTRICT", districts_rows),
         ):
+            if bucket:
+                continue
             try:
                 resp = client.get(url)
                 resp.raise_for_status()
@@ -162,5 +181,6 @@ def ingest_lgd_spine(session: Session) -> dict[str, int]:
         )
         session.execute(stmt)
 
+    update_source_health(session, source.source_id, health_status="ACTIVE", mark_success=True)
     session.commit()
     return {"states_upserted": len(states_rows), "districts_upserted": len(districts_rows)}

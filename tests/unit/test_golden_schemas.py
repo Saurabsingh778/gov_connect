@@ -23,7 +23,7 @@ def test_golden_records_validate_cleanly() -> None:
         assert project.sanctioned_budget_inr is not None
     for row in payload["officials"]:
         official = ExtractedOfficialRecord.model_validate(row)
-        assert official.office_email and official.office_email.endswith(".nic.in")
+        assert official.office_email and official.office_email.endswith(("@nic.in", ".nic.in", "@gov.in", ".gov.in"))
 
 
 def test_rejects_personal_email_in_official_directory() -> None:

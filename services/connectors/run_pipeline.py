@@ -1,4 +1,4 @@
-"""CLI entrypoint for GovConnect Wave 1 & Wave 2 data acquisition pipelines."""
+"""CLI entrypoint for GovConnect Wave 1, Wave 2, Wave 3, and Document Intelligence pipelines."""
 
 import argparse
 import json
@@ -10,6 +10,11 @@ from services.connectors.wave1.lgd_connector import ingest_lgd_spine
 from services.connectors.wave2.ocds_normalizer import ingest_ocds_file
 from services.connectors.wave2.ogd_client import DataGovInClient
 from services.connectors.wave2.ogd_pipeline import ingest_ogd_resource, run_configured_ogd_resources
+from services.connectors.wave3.cppp_connector import ingest_cppp_tenders
+from services.connectors.wave3.official_directory_connector import ingest_official_directory
+from services.connectors.wave3.projects_connector import ingest_live_india_public_projects, ingest_projects_file
+from services.doc_intel.pdf_extractor import extract_pdf_file
+from services.doc_intel.tender_parser import extract_tender_fields
 
 
 def cmd_seed_sources() -> None:
@@ -27,9 +32,12 @@ def cmd_seed_sources() -> None:
     print(f"[seed-sources] Registered {len(seeds)} starter sources.")
 
 
-def cmd_wave1() -> None:
+def cmd_wave1(districts_csv: str | None = None) -> None:
     with SessionLocal() as session:
-        lgd_stats = ingest_lgd_spine(session)
+        lgd_stats = ingest_lgd_spine(
+            session,
+            districts_csv_path=Path(districts_csv) if districts_csv else None,
+        )
         print(f"[wave1:lgd] {lgd_stats}")
         igod_stats = ingest_igod_departments(session)
         print(f"[wave1:igod] {igod_stats}")
@@ -42,6 +50,38 @@ def cmd_wave2(limit: int | None = None, ocds_file: str | None = None) -> None:
         if ocds_file:
             ocds_stats = ingest_ocds_file(session, Path(ocds_file))
             print(f"[wave2:ocds] {ocds_stats}")
+
+
+def cmd_wave3(
+    max_tenders: int = 100,
+    cppp_html: str | None = None,
+    notice_pdf_dir: str | None = None,
+    directory_csv: str | None = None,
+    directory_html: str | None = None,
+    projects_file: str | None = None,
+) -> None:
+    with SessionLocal() as session:
+        cppp_stats = ingest_cppp_tenders(
+            session,
+            max_items=max_tenders,
+            local_html_path=Path(cppp_html) if cppp_html else None,
+            notice_pdf_dir=Path(notice_pdf_dir) if notice_pdf_dir else None,
+        )
+        print(f"[wave3:cppp] {cppp_stats}")
+
+        dir_stats = ingest_official_directory(
+            session,
+            csv_path=Path(directory_csv) if directory_csv else None,
+            html_path=Path(directory_html) if directory_html else None,
+        )
+        print(f"[wave3:official_directory] {dir_stats}")
+
+        if projects_file:
+            proj_stats = ingest_projects_file(session, Path(projects_file))
+            print(f"[wave3:projects] {proj_stats}")
+        else:
+            proj_stats = ingest_live_india_public_projects(session, limit=50)
+            print(f"[wave3:projects] {proj_stats}")
 
 
 def cmd_ogd_fetch(resource_id: str, target: str, limit: int, sector: str | None) -> None:
@@ -57,16 +97,44 @@ def cmd_ogd_fetch(resource_id: str, target: str, limit: int, sector: str | None)
         print(f"[ogd-fetch:{resource_id}] {stats}")
 
 
+def cmd_parse_pdf(pdf_path: str, source_code: str, source_url: str) -> None:
+    pdf_doc = extract_pdf_file(Path(pdf_path))
+    extracted = extract_tender_fields(
+        text=pdf_doc.full_text,
+        source_code=source_code,
+        source_url=source_url,
+        raw_doc_sha256=pdf_doc.sha256_hash,
+    )
+    output = {
+        "page_count": pdf_doc.page_count,
+        "is_scanned": pdf_doc.is_scanned,
+        "total_pii_redactions": pdf_doc.total_pii_redactions,
+        "warnings": pdf_doc.warnings,
+        "extracted_tender": extracted.model_dump(mode="json"),
+    }
+    print(json.dumps(output, indent=2))
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="GovConnect Wave 1 & Wave 2 Data Acquisition CLI")
+    parser = argparse.ArgumentParser(description="GovConnect Phase 1 Data Acquisition & Document Intelligence CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("seed-sources", help="Seed starter_sources.json into PostgreSQL")
-    sub.add_parser("wave1", help="Run Wave 1: LGD Geo Spine + IGOD Departments")
+
+    p_w1 = sub.add_parser("wave1", help="Run Wave 1: LGD Geo Spine + IGOD Departments")
+    p_w1.add_argument("--districts-csv", type=str, default=None, help="Optional local LGD districts CSV file")
 
     p_w2 = sub.add_parser("wave2", help="Run Wave 2: Configured data.gov.in OGD APIs + optional OCDS file")
     p_w2.add_argument("--limit", type=int, default=None, help="Override max records per resource")
     p_w2.add_argument("--ocds-file", type=str, default=None, help="Optional local OCDS JSON file to ingest")
+
+    p_w3 = sub.add_parser("wave3", help="Run Wave 3: CPPP Tenders + Official Directory + Projects")
+    p_w3.add_argument("--max-tenders", type=int, default=100, help="Max CPPP tenders per feed")
+    p_w3.add_argument("--cppp-html", type=str, default=None, help="Optional local CPPP HTML snapshot")
+    p_w3.add_argument("--notice-pdf-dir", type=str, default=None, help="Optional directory of tender notice PDFs")
+    p_w3.add_argument("--directory-csv", type=str, default=None, help="Optional local official directory CSV")
+    p_w3.add_argument("--directory-html", type=str, default=None, help="Optional local official directory HTML")
+    p_w3.add_argument("--projects-file", type=str, default=None, help="Optional local projects CSV or JSON file")
 
     p_ogd = sub.add_parser("ogd-fetch", help="Fetch any data.gov.in API resource UUID on demand")
     p_ogd.add_argument("--resource-id", required=True, help="data.gov.in resource UUID")
@@ -74,22 +142,40 @@ def main() -> None:
     p_ogd.add_argument("--limit", type=int, default=500)
     p_ogd.add_argument("--sector", type=str, default=None)
 
-    p_all = sub.add_parser("all", help="Run seed-sources -> wave1 -> wave2")
+    p_pdf = sub.add_parser("parse-pdf", help="Run Document Intelligence extraction on a local tender PDF")
+    p_pdf.add_argument("--pdf", required=True, help="Path to PDF file")
+    p_pdf.add_argument("--source-code", default="cppp_central_tenders_feed")
+    p_pdf.add_argument("--source-url", default="https://eprocure.gov.in/cppp/local-test.pdf")
+
+    p_all = sub.add_parser("all", help="Run seed-sources -> wave1 -> wave2 -> wave3")
     p_all.add_argument("--limit", type=int, default=200)
+    p_all.add_argument("--max-tenders", type=int, default=100)
 
     args = parser.parse_args()
     if args.command == "seed-sources":
         cmd_seed_sources()
     elif args.command == "wave1":
-        cmd_wave1()
+        cmd_wave1(districts_csv=args.districts_csv)
     elif args.command == "wave2":
         cmd_wave2(limit=args.limit, ocds_file=args.ocds_file)
+    elif args.command == "wave3":
+        cmd_wave3(
+            max_tenders=args.max_tenders,
+            cppp_html=args.cppp_html,
+            notice_pdf_dir=args.notice_pdf_dir,
+            directory_csv=args.directory_csv,
+            directory_html=args.directory_html,
+            projects_file=args.projects_file,
+        )
     elif args.command == "ogd-fetch":
         cmd_ogd_fetch(args.resource_id, args.target, args.limit, args.sector)
+    elif args.command == "parse-pdf":
+        cmd_parse_pdf(args.pdf, args.source_code, args.source_url)
     elif args.command == "all":
         cmd_seed_sources()
         cmd_wave1()
         cmd_wave2(limit=args.limit)
+        cmd_wave3(max_tenders=args.max_tenders)
 
 
 if __name__ == "__main__":

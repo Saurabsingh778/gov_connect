@@ -8,13 +8,19 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
-from app.db.models import RawDocument, Source
+from app.db.models import Department, RawDocument, Source
 
 engine = create_engine(settings.database_url_sync, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 
-def get_or_create_source(session: Session, source_code: str, portal_name: str, base_url: str, tier: str = "TIER_2_DAILY") -> Source:
+def get_or_create_source(
+    session: Session,
+    source_code: str,
+    portal_name: str,
+    base_url: str,
+    tier: str = "TIER_2_DAILY",
+) -> Source:
     src = session.execute(select(Source).where(Source.source_code == source_code)).scalar_one_or_none()
     if src is None:
         src = Source(
@@ -30,6 +36,30 @@ def get_or_create_source(session: Session, source_code: str, portal_name: str, b
     return src
 
 
+def update_source_health(
+    session: Session,
+    source_id: uuid.UUID,
+    health_status: str = "ACTIVE",
+    mark_success: bool = True,
+) -> None:
+    src = session.execute(select(Source).where(Source.source_id == source_id)).scalar_one_or_none()
+    if src is None:
+        return
+    src.health_status = health_status
+    if mark_success:
+        src.last_success_at = datetime.now(timezone.utc)
+    session.flush()
+
+
+def get_existing_raw_document(session: Session, source_id: uuid.UUID, sha256_hash: str) -> RawDocument | None:
+    return session.execute(
+        select(RawDocument).where(
+            RawDocument.source_id == source_id,
+            RawDocument.sha256_hash == sha256_hash,
+        )
+    ).scalar_one_or_none()
+
+
 def record_raw_document(
     session: Session,
     source_id: uuid.UUID,
@@ -37,7 +67,7 @@ def record_raw_document(
     sha256_hash: str,
     s3_key: str,
     mime_type: str,
-    extractor_version: str = "v0.2.0",
+    extractor_version: str = "v0.3.0",
 ) -> RawDocument:
     stmt = (
         pg_insert(RawDocument)
@@ -60,4 +90,39 @@ def record_raw_document(
             RawDocument.source_id == source_id,
             RawDocument.sha256_hash == sha256_hash,
         )
+    ).scalar_one()
+
+
+def get_or_create_department(
+    session: Session,
+    name: str,
+    ministry_or_state: str = "Government of India",
+    level: str = "CENTRAL",
+    official_url: str | None = None,
+) -> Department:
+    clean_name = " ".join(name.split())[:255]
+    dept = session.execute(
+        select(Department).where(Department.name == clean_name, Department.level == level)
+    ).scalar_one_or_none()
+    if dept is not None:
+        if official_url and not dept.official_url:
+            dept.official_url = official_url
+            session.flush()
+        return dept
+
+    stmt = (
+        pg_insert(Department)
+        .values(
+            department_id=uuid.uuid4(),
+            name=clean_name,
+            ministry_or_state=ministry_or_state[:255],
+            level=level,
+            official_url=official_url,
+        )
+        .on_conflict_do_nothing(constraint="uq_departments_name_level")
+    )
+    session.execute(stmt)
+    session.flush()
+    return session.execute(
+        select(Department).where(Department.name == clean_name, Department.level == level)
     ).scalar_one()

@@ -7,11 +7,12 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.db.models import OgdRecord, Project
-from services.connectors.db_utils import get_or_create_source, record_raw_document
+from services.connectors.db_utils import get_or_create_source, record_raw_document, update_source_health
 from services.connectors.storage import archive_raw_bytes
 from services.connectors.wave2.ogd_client import DataGovInClient
 from services.doc_intel.pii_scrubber import scrub_text
@@ -104,19 +105,25 @@ def ingest_ogd_resource(
             rows_inserted += res.rowcount or 0
 
             if target_table == "projects" and name_field and clean_rec.get(name_field):
-                proj = Project(
-                    project_id=uuid.uuid4(),
-                    official_project_code=f"OGD-{resource_id[:8]}-{rec_hash[:8]}",
-                    name=str(clean_rec[name_field]),
-                    sector=(resolved_sector or "Infrastructure")[:120],
-                    state=str(state_val)[:100] if state_val else None,
-                    district=str(district_val)[:100] if district_val else None,
-                    sanctioned_budget_inr=_parse_decimal(clean_rec.get(budget_field), budget_multiplier) if budget_field else None,
-                    status=str(clean_rec.get(status_field) or "IN_PROGRESS")[:32].upper(),
-                )
-                session.add(proj)
-                projects_inserted += 1
+                proj_code = f"OGD-{resource_id[:8]}-{rec_hash[:8]}"
+                existing_proj = session.execute(
+                    select(Project).where(Project.official_project_code == proj_code)
+                ).scalar_one_or_none()
+                if existing_proj is None:
+                    proj = Project(
+                        project_id=uuid.uuid4(),
+                        official_project_code=proj_code,
+                        name=str(clean_rec[name_field]),
+                        sector=(resolved_sector or "Infrastructure")[:120],
+                        state=str(state_val)[:100] if state_val else None,
+                        district=str(district_val)[:100] if district_val else None,
+                        sanctioned_budget_inr=_parse_decimal(clean_rec.get(budget_field), budget_multiplier) if budget_field else None,
+                        status=str(clean_rec.get(status_field) or "IN_PROGRESS")[:32].upper(),
+                    )
+                    session.add(proj)
+                    projects_inserted += 1
 
+    update_source_health(session, source.source_id, health_status="ACTIVE", mark_success=True)
     session.commit()
     return {"pages": pages, "ogd_records_inserted": rows_inserted, "projects_inserted": projects_inserted}
 
