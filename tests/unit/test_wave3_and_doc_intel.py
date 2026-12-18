@@ -53,7 +53,11 @@ from services.connectors.wave3.official_directory_connector import (
     parse_official_directory_csv,
     parse_official_directory_html,
 )
-from services.connectors.wave3.projects_connector import parse_projects_csv, parse_projects_json
+from services.connectors.wave3.projects_connector import (
+    parse_projects_csv,
+    parse_projects_json,
+    parse_worldbank_india_projects_json,
+)
 from services.doc_intel.pdf_extractor import extract_pdf_bytes
 from services.doc_intel.tender_parser import (
     detect_corrigendum,
@@ -265,6 +269,45 @@ class TestWave3Connectors(unittest.TestCase):
         self.assertEqual(len(json_rows), 1)
         self.assertEqual(json_rows[0]["sanctioned_budget_inr"], Decimal("7500000.00"))
         self.assertTrue(json_rows[0]["official_project_code"].startswith("PROJ-"))
+
+    def test_parse_worldbank_projects_infers_indian_states(self) -> None:
+        wb_payload = {
+            "projects": {
+                "P507508": {
+                    "id": "P507508",
+                    "project_name": "Amaravati Integrated Urban Development Program",
+                    "totalcommamt": "800,000,000",
+                    "status": "Active",
+                },
+                "P178581": {
+                    "id": "P178581",
+                    "project_name": "Assam Resilient Rural Bridges Program",
+                    "impagency": "Public Works Roads Department, Government of Assam",
+                    "totalcommamt": "452,000,000",
+                    "status": "Active",
+                },
+                "P179935": {
+                    "id": "P179935",
+                    "project_name": "Enhancing Landscape and Ecosystem Management (ELEMENT) Project",
+                    "impagency": "Government of Tripura, Government of Nagaland",
+                    "totalcommamt": "225,000,000",
+                    "status": "Active",
+                },
+                "P181032": {
+                    "id": "P181032",
+                    "project_name": "First Low-Carbon Energy Programmatic Development Policy Loan",
+                    "impagency": "Ministry of New and Renewable Energy",
+                    "totalcommamt": "1,500,000,000",
+                    "status": "Active",
+                },
+            }
+        }
+        rows = parse_worldbank_india_projects_json(wb_payload)
+        by_code = {r["official_project_code"]: r for r in rows}
+        self.assertEqual(by_code["WB-IN-P507508"]["state"], "Andhra Pradesh")
+        self.assertEqual(by_code["WB-IN-P178581"]["state"], "Assam")
+        self.assertEqual(by_code["WB-IN-P179935"]["state"], "India")
+        self.assertEqual(by_code["WB-IN-P181032"]["state"], "India")
 
 
 if __name__ == "__main__":

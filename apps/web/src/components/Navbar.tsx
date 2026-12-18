@@ -1,0 +1,140 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  Activity,
+  Building2,
+  FileText,
+  FolderKanban,
+  Landmark,
+  Map as MapIcon,
+} from "lucide-react";
+import { fetchHealth } from "@/lib/api";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Dashboard", icon: MapIcon },
+  { href: "/tenders", label: "Tenders", icon: FileText },
+  { href: "/projects", label: "Projects", icon: FolderKanban },
+  { href: "/directory", label: "Directory", icon: Building2 },
+  { href: "/system", label: "System Health", icon: Activity },
+];
+
+export function Navbar() {
+  const pathname = usePathname();
+  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+  const [apiVersion, setApiVersion] = useState<string>("");
+
+  useEffect(() => {
+    let active = true;
+    fetchHealth()
+      .then((h) => {
+        if (active) {
+          setApiOnline(h.status === "ok");
+          setApiVersion(h.version);
+        }
+      })
+      .catch(() => {
+        if (active) setApiOnline(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-16 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm group-hover:bg-indigo-700 transition-colors">
+              <Landmark className="h-5 w-5" />
+            </span>
+            <div className="leading-tight">
+              <span className="font-bold text-slate-900 tracking-tight text-base block">
+                GovConnect
+              </span>
+              <span className="text-[11px] text-slate-500 block">
+                India Public-Data Intelligence
+              </span>
+            </div>
+          </Link>
+
+          <nav className="hidden md:flex items-center gap-1">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-indigo-50 text-indigo-700"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/system"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ring-1 ring-inset transition-colors ${
+              apiOnline === true
+                ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                : apiOnline === false
+                  ? "bg-rose-50 text-rose-700 ring-rose-200"
+                  : "bg-slate-100 text-slate-600 ring-slate-200"
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                apiOnline === true
+                  ? "bg-emerald-500"
+                  : apiOnline === false
+                    ? "bg-rose-500"
+                    : "bg-slate-400 animate-pulse"
+              }`}
+            />
+            {apiOnline === true
+              ? `API v${apiVersion || "0.2"} Online`
+              : apiOnline === false
+                ? "API Offline"
+                : "Checking API..."}
+          </Link>
+        </div>
+      </div>
+
+      {/* Mobile Nav */}
+      <nav className="md:hidden border-t border-slate-100 px-2 py-1.5 flex items-center gap-1 overflow-x-auto">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap ${
+                isActive
+                  ? "bg-indigo-50 text-indigo-700"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </header>
+  );
+}

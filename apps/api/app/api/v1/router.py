@@ -37,6 +37,7 @@ from app.schemas.api import (
     GeoSummaryResponse,
     OfficialOut,
     PaginatedResponse,
+    ProjectDetailOut,
     ProjectOut,
     SourceHealthOut,
     SystemSourcesResponse,
@@ -215,6 +216,40 @@ async def list_projects(
         for p, dept_name in rows
     ]
     return PaginatedResponse[ProjectOut](total=total, page=page, page_size=page_size, items=items)
+
+
+@api_v1_router.get("/projects/{project_id}", response_model=ProjectDetailOut, tags=["projects"])
+async def get_project_detail(project_id: uuid.UUID, db: AsyncSession = Depends(get_db)) -> ProjectDetailOut:
+    row = (
+        await db.execute(
+            select(Project, Department.name.label("dept_name"))
+            .outerjoin(Department, Project.department_id == Department.department_id)
+            .where(Project.project_id == project_id)
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    p, dept_name = row
+    diff_resp = await get_entity_diffs(project_id, db=db)
+
+    return ProjectDetailOut(
+        project_id=p.project_id,
+        official_project_code=p.official_project_code,
+        name=p.name,
+        sector=p.sector,
+        department_id=p.department_id,
+        department_name=dept_name,
+        state=p.state,
+        district=p.district,
+        sanctioned_budget_inr=p.sanctioned_budget_inr,
+        start_date=p.start_date,
+        expected_completion=p.expected_completion,
+        status=p.status,
+        created_at=p.created_at,
+        versions=diff_resp.versions,
+        links=diff_resp.links,
+    )
 
 
 @api_v1_router.get("/directory", response_model=PaginatedResponse[OfficialOut], tags=["directory"])

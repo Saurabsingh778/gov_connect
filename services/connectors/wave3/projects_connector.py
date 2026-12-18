@@ -4,7 +4,8 @@ Ingests public infrastructure project datasets from:
   - Live open World Bank India Public Investment Projects API (search.worldbank.org),
   - Local CSV/JSON public capex exports (Smart Cities, PMGSY, NIP)
 into the canonical `projects` table with idempotent deduplication by
-`official_project_code`, INR currency normalization, and DPDP scrubbing.
+`official_project_code`, INR currency normalization, Indian state inference,
+and DPDP scrubbing.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from services.connectors.db_utils import (
 )
 from services.connectors.http_client import PoliteHttpClient
 from services.connectors.storage import archive_raw_bytes
+from services.doc_intel.geo_extractor import extract_indian_state
 from services.doc_intel.pii_scrubber import scrub_text
 from services.doc_intel.tender_parser import parse_indian_currency_inr, parse_indian_date
 
@@ -66,6 +68,11 @@ def normalize_project_row(raw: dict[str, Any], default_sector: str = "Public Inf
     state = str(norm.get("state") or norm.get("state_name") or "").strip()[:100] or None
     district = str(norm.get("district") or norm.get("district_name") or norm.get("city_name") or norm.get("city") or "").strip()[:100] or None
     dept_name = str(norm.get("department") or norm.get("department_name") or norm.get("ministry") or norm.get("implementing_agency") or "").strip()
+
+    if not state or state.lower() == "india":
+        inferred_state, _ = extract_indian_state(name_str, dept_name)
+        if inferred_state:
+            state = inferred_state
 
     budget_inr: Decimal | None = None
     if norm.get("sanctioned_budget_inr") not in (None, ""):
@@ -125,6 +132,9 @@ def parse_worldbank_india_projects_json(payload: dict[str, Any]) -> list[dict[st
         budget_inr = (amt_usd * USD_TO_INR_APPROX).quantize(Decimal("0.01")) if amt_usd is not None else None
 
         impl_agency = item.get("impagency") or item.get("borrower") or "Government of India"
+        primary_state, _ = extract_indian_state(name, str(impl_agency))
+        resolved_state = primary_state or "India"
+
         status_raw = str(item.get("status") or "ACTIVE").upper()
         status_mapped = "COMPLETED" if "CLOSED" in status_raw else ("PLANNED" if "PIPELINE" in status_raw else "IN_PROGRESS")
 
@@ -134,7 +144,7 @@ def parse_worldbank_india_projects_json(payload: dict[str, Any]) -> list[dict[st
                 "name": name,
                 "sector": scrub_text(str(sector_name or "Public Infrastructure")).cleaned_text[:120],
                 "department_name": scrub_text(str(impl_agency)).cleaned_text[:255],
-                "state": "India",
+                "state": resolved_state,
                 "district": None,
                 "sanctioned_budget_inr": budget_inr,
                 "start_date": _parse_date_only(item.get("boardapprovaldate")),

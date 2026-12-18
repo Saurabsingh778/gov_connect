@@ -120,6 +120,11 @@ class TenderDetailOut(TenderOut):
     links: list[EntityLinkOut] = []
 
 
+class ProjectDetailOut(ProjectOut):
+    versions: list[DocumentVersionOut] = []
+    links: list[EntityLinkOut] = []
+
+
 class GeoSummaryItem(BaseModel):
     region: str
     tender_count: int

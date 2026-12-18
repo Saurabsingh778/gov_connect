@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate revision api test lint seed wave1 wave2 wave3 phase2 ingest-all db-doc
+.PHONY: up down logs migrate revision api web web-install test lint seed wave1 wave2 wave3 phase2 ingest-all db-doc
 
 up:
 	docker compose up -d
@@ -17,6 +17,12 @@ revision:
 
 api:
 	PYTHONPATH=.:apps/api uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+web-install:
+	cd apps/web && npm install
+
+web:
+	cd apps/web && npm run dev
 
 seed:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline seed-sources

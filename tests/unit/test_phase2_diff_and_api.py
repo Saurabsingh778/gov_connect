@@ -23,6 +23,7 @@ if "sqlalchemy" not in sys.modules:
         sa.or_ = lambda *a, **kw: None
         sa_orm = types.ModuleType("sqlalchemy.orm")
         sa_orm.Session = object
+        sa_orm.sessionmaker = lambda *a, **kw: None
         sa_pg = types.ModuleType("sqlalchemy.dialects.postgresql")
         sa_pg.insert = lambda *a, **kw: None
         sys.modules["sqlalchemy"] = sa
@@ -53,6 +54,8 @@ from app.schemas.api import (
     GeoSummaryItem,
     GeoSummaryResponse,
     PaginatedResponse,
+    ProjectDetailOut,
+    ProjectOut,
     SourceHealthOut,
     SystemSourcesResponse,
     TenderDetailOut,
@@ -71,6 +74,10 @@ from services.diff_engine.entity_graph import (
     build_geo_lookup,
     compute_tender_project_relevance,
     resolve_geo_region_id,
+)
+from services.doc_intel.geo_extractor import (
+    extract_indian_state,
+    extract_indian_states,
 )
 
 
@@ -228,6 +235,40 @@ class TestEntityGraphHelpers(unittest.TestCase):
         self.assertEqual(resolve_geo_region_id("Orissa", lookup), od_id)
         self.assertIsNone(resolve_geo_region_id("Atlantis", lookup))
 
+    def test_indian_state_extraction_from_titles_and_agencies(self) -> None:
+        # Direct state in title
+        st, all_st = extract_indian_state("Assam Resilient Rural Bridges Program", "PWD")
+        self.assertEqual(st, "Assam")
+        self.assertEqual(all_st, ["Assam"])
+
+        # City fallback when state not named
+        st, all_st = extract_indian_state("Amaravati Integrated Urban Development Program", None)
+        self.assertEqual(st, "Andhra Pradesh")
+        self.assertEqual(all_st, ["Andhra Pradesh"])
+
+        # Agency fallback + historical alias
+        st, all_st = extract_indian_state("State Capability Program", "Finance Department, Government of Orissa")
+        self.assertEqual(st, "Odisha")
+        self.assertEqual(all_st, ["Odisha"])
+
+        # Multi-state agency -> primary None (keep pan-India), all_st preserves both for entity_links
+        st, all_st = extract_indian_state(
+            "Enhancing Landscape and Ecosystem Management (ELEMENT) Project",
+            "Government of Tripura, Government of Nagaland",
+        )
+        self.assertIsNone(st)
+        self.assertEqual(all_st, ["Tripura", "Nagaland"])
+
+        # Truly national project -> no false positives on "in"/"up"/"go"
+        st, all_st = extract_indian_state(
+            "First Low-Carbon Energy Programmatic Development Policy Loan",
+            "Ministry of New and Renewable Energy",
+        )
+        self.assertIsNone(st)
+        self.assertEqual(all_st, [])
+
+        self.assertEqual(extract_indian_states("Chennai & Bengaluru Corridor"), ["Tamil Nadu", "Karnataka"])
+
     def test_tender_project_relevance_scoring(self) -> None:
         high = compute_tender_project_relevance(
             "Flood Embankment Strengthening and Drainage Works in Assam",
@@ -247,6 +288,7 @@ class TestApiSchemasAndRoutes(unittest.TestCase):
     def test_api_v1_response_schemas_serialize_cleanly(self) -> None:
         now = datetime.now(timezone.utc)
         tid = uuid.uuid4()
+        pid = uuid.uuid4()
         sid = uuid.uuid4()
         tender = TenderOut(
             tender_id=tid,
@@ -314,6 +356,20 @@ class TestApiSchemasAndRoutes(unittest.TestCase):
         )
         self.assertEqual(detail.tender_id, tid)
 
+        proj = ProjectOut(
+            project_id=pid,
+            official_project_code="WB-IN-P178581",
+            name="Assam Resilient Rural Bridges Program",
+            sector="Transportation",
+            state="Assam",
+            sanctioned_budget_inr=Decimal("37968000000.00"),
+            status="IN_PROGRESS",
+            created_at=now,
+        )
+        proj_detail = ProjectDetailOut(**proj.model_dump(), versions=[], links=diff_resp.links)
+        self.assertEqual(proj_detail.project_id, pid)
+        self.assertEqual(proj_detail.state, "Assam")
+
         sys_resp = SystemSourcesResponse(
             cached=False,
             table_counts={"tenders": 100, "projects": 50},
@@ -342,6 +398,7 @@ class TestApiSchemasAndRoutes(unittest.TestCase):
             "/api/v1/tenders",
             "/api/v1/tenders/{tender_id}",
             "/api/v1/projects",
+            "/api/v1/projects/{project_id}",
             "/api/v1/directory",
             "/api/v1/departments",
             "/api/v1/geo/summary",

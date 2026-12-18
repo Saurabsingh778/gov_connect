@@ -1,6 +1,7 @@
 """Entity Resolution & Cross-Linking Graph Builder (`entity_links`).
 
 Normalizes state/district references against the canonical `geo_regions` (LGD) spine,
+backfills missing/generic `"India"` project states from titles and implementing agencies,
 links tenders, projects, official directory records, departments, and corrigendums,
 and persists deduplicated edges into `entity_links`.
 """
@@ -16,6 +17,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.db.models import (
+    Department,
     DocumentVersion,
     EntityLink,
     GeoRegion,
@@ -25,6 +27,7 @@ from app.db.models import (
 )
 from services.diff_engine.corrigendum_matcher import match_corrigendum_to_parent
 from services.diff_engine.diff_calculator import compute_version_diff
+from services.doc_intel.geo_extractor import extract_indian_state
 
 STOPWORDS = {
     "of", "for", "and", "the", "in", "to", "at", "by", "on", "with", "under",
@@ -106,11 +109,16 @@ def build_entity_graph_and_diffs(session: Session) -> dict[str, int]:
     ]
     geo_lookup = build_geo_lookup(regions)
 
+    dept_name_by_id: dict[uuid.UUID, str] = {
+        d.department_id: d.name for d in session.execute(select(Department)).scalars().all()
+    }
+
     tenders = session.execute(select(Tender)).scalars().all()
     projects = session.execute(select(Project)).scalars().all()
     officials = session.execute(select(OfficialDirectory)).scalars().all()
 
     counts = {
+        "projects_state_backfilled": 0,
         "tender_dept_links": 0,
         "tender_geo_links": 0,
         "project_dept_links": 0,
@@ -143,14 +151,31 @@ def build_entity_graph_and_diffs(session: Session) -> dict[str, int]:
             }
         )
 
-    # 2. Project -> Department & GeoRegion edges
+    # 2. Project -> State backfill, Department & GeoRegion edges
     for p in projects:
+        dept_name = dept_name_by_id.get(p.department_id) if p.department_id else None
+        primary_state, all_matched_states = extract_indian_state(p.name, dept_name)
+
+        # Backfill generic "India" or empty state when a single canonical Indian state is detected
+        if (not p.state or p.state.strip().lower() == "india") and primary_state:
+            p.state = primary_state
+            counts["projects_state_backfilled"] += 1
+
         if p.department_id:
             counts["project_dept_links"] += int(
                 _insert_edge(session, "PROJECT", p.project_id, "DEPARTMENT", p.department_id, "IMPLEMENTED_BY", 1.0)
             )
-        geo_id = resolve_geo_region_id(p.district, geo_lookup) or resolve_geo_region_id(p.state, geo_lookup)
-        if geo_id:
+
+        linked_geo_ids: set[uuid.UUID] = set()
+        direct_geo_id = resolve_geo_region_id(p.district, geo_lookup) or resolve_geo_region_id(p.state, geo_lookup)
+        if direct_geo_id:
+            linked_geo_ids.add(direct_geo_id)
+        for st_name in all_matched_states:
+            st_geo_id = resolve_geo_region_id(st_name, geo_lookup)
+            if st_geo_id:
+                linked_geo_ids.add(st_geo_id)
+
+        for geo_id in linked_geo_ids:
             counts["project_geo_links"] += int(
                 _insert_edge(session, "PROJECT", p.project_id, "GEO_REGION", geo_id, "LOCATED_IN", 0.95)
             )
