@@ -1,7 +1,7 @@
 # GovConnect — Live Database Inventory
 
-**Generated:** 2026-12-16 04:02:42 UTC  
-**Total Database Rows:** 803  
+**Generated:** 2026-12-18 03:19:59 UTC  
+**Total Database Rows:** 1,124  
 **Local Raw Archive (`data/raw/`):** 7 files (22.46 MB)
 
 ## 1. Table-by-Table Overview
@@ -17,7 +17,7 @@
 | `projects` | 50 | 88 kB | Populated |
 | `official_directory` | 71 | 64 kB | Populated |
 | `ogd_records` | 200 | 264 kB | Populated |
-| `entity_links` | 0 | 32 kB | Empty (Pending Ingestion) |
+| `entity_links` | 321 | 216 kB | Populated |
 | `watchlists` | 0 | 16 kB | Empty (Pending Ingestion) |
 
 ## 2. Registered Data Sources (`sources`)
@@ -50,7 +50,6 @@
 ## 5. Current Data Gaps & Recommended Next Additions
 
 Tables currently empty and ready for ingestion:
-- `entity_links`
 - `watchlists`
 
 ### How to Refresh This Document

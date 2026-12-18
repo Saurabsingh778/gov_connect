@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate revision api test lint seed wave1 wave2 wave3 ingest-all db-doc
+.PHONY: up down logs migrate revision api test lint seed wave1 wave2 wave3 phase2 ingest-all db-doc
 
 up:
 	docker compose up -d
@@ -16,7 +16,7 @@ revision:
 	cd apps/api && alembic revision --autogenerate -m "$(MSG)"
 
 api:
-	cd apps/api && uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	PYTHONPATH=.:apps/api uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 seed:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline seed-sources
@@ -29,6 +29,9 @@ wave2:
 
 wave3:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline wave3
+
+phase2:
+	PYTHONPATH=.:apps/api python -m services.diff_engine.run_phase2
 
 ingest-all:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline all
