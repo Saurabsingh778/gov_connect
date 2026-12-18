@@ -7,6 +7,7 @@ import type { TenderDetailOut } from "@/lib/types";
 import { formatDateTime, formatInrCompact, formatInrFull, statusBadgeClasses } from "@/lib/format";
 import { DiffTimelineViewer } from "./DiffTimelineViewer";
 import { EntityLinksCard } from "./EntityLinksCard";
+import { IssueReportPanel } from "./IssueReportPanel";
 
 interface TenderDetailDrawerProps {
   tenderId: string | null;
@@ -151,8 +152,11 @@ export function TenderDetailDrawer({ tenderId, onClose }: TenderDetailDrawerProp
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2.5">
                   Version History &amp; Corrigendum Diffs ({detail.versions.length})
                 </h3>
-                <DiffTimelineViewer versions={detail.versions} />
+                <DiffTimelineViewer versions={detail.versions} highlightTerm={detail.official_ref_no} />
               </section>
+
+              {/* Human-in-the-Loop Issue Flagging */}
+              <IssueReportPanel entityType="TENDER" entityId={detail.tender_id} />
             </>
           )}
         </div>

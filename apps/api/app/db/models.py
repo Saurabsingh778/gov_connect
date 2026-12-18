@@ -5,6 +5,7 @@ from typing import Any
 
 from geoalchemy2 import Geometry
 from sqlalchemy import (
+    Boolean,
     Date,
     DateTime,
     Float,
@@ -211,7 +212,62 @@ class Watchlist(Base):
     user_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     filter_query_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
-    alert_channel: Mapped[str] = mapped_column(String(32), nullable=False, default="EMAIL")
+    alert_channel: Mapped[str] = mapped_column(String(32), nullable=False, default="IN_APP")
     frequency: Mapped[str] = mapped_column(String(32), nullable=False, default="DAILY")
     last_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class SearchChunk(Base):
+    """Phase 5 hybrid semantic + full-text search index chunk."""
+
+    __tablename__ = "search_chunks"
+
+    chunk_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    entity_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    embedding_json: Mapped[list[float]] = mapped_column(JSONB, nullable=False, default=list)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    indexed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("entity_type", "entity_id", name="uq_search_chunks_entity"),
+    )
+
+
+class WatchlistAlert(Base):
+    """Deduplicated alert generated when a live tender or project matches a user watchlist."""
+
+    __tablename__ = "watchlist_alerts"
+
+    alert_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    watchlist_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("watchlists.watchlist_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    entity_title: Mapped[str] = mapped_column(Text, nullable=False)
+    match_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("watchlist_id", "entity_type", "entity_id", name="uq_watchlist_alerts_match"),
+    )
+
+
+class IssueReport(Base):
+    """Human-in-the-loop data/OCR inaccuracy flag queue."""
+
+    __tablename__ = "issue_reports"
+
+    report_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    entity_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    issue_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="OPEN", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

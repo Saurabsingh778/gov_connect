@@ -19,7 +19,8 @@ app = FastAPI(
     version=settings.app_version,
     description=(
         "GovConnect Public Data Intelligence Platform API "
-        "(v1.0: Search, Geo Aggregations, Corrigendum Diffs, Entity Graph & Production Hardening)"
+        "(v1.1: Search, Geo Aggregations, Corrigendum Diffs, Entity Graph, "
+        "Hybrid Semantic Search, Grounded Q&A, Smart Watchlists & Analytics)"
     ),
 )
 
@@ -27,7 +28,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 app.add_middleware(

@@ -7,6 +7,7 @@ import type { ProjectDetailOut } from "@/lib/types";
 import { formatDate, formatInrCompact, formatInrFull, statusBadgeClasses } from "@/lib/format";
 import { EntityLinksCard } from "./EntityLinksCard";
 import { DiffTimelineViewer } from "./DiffTimelineViewer";
+import { IssueReportPanel } from "./IssueReportPanel";
 
 interface ProjectDetailDrawerProps {
   projectId: string | null;
@@ -154,9 +155,12 @@ export function ProjectDetailDrawer({ projectId, onClose }: ProjectDetailDrawerP
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2.5">
                     Document Versions ({detail.versions.length})
                   </h3>
-                  <DiffTimelineViewer versions={detail.versions} />
+                  <DiffTimelineViewer versions={detail.versions} highlightTerm={detail.official_project_code} />
                 </section>
               )}
+
+              {/* Human-in-the-Loop Issue Flagging */}
+              <IssueReportPanel entityType="PROJECT" entityId={detail.project_id} />
             </>
           )}
         </div>

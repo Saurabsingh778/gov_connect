@@ -24,8 +24,12 @@ from app.db.models import (
     OgdRecord,
     Project,
     RawDocument,
+    IssueReport,
+    SearchChunk,
     Source,
     Tender,
+    Watchlist,
+    WatchlistAlert,
 )
 from app.db.session import get_db
 from app.schemas.api import (
@@ -46,7 +50,12 @@ from app.schemas.api import (
 )
 from services.diff_engine.diff_calculator import compute_version_diff
 
+from app.api.v1.documents import documents_router
+from app.api.v1.intelligence import intelligence_router
+
 api_v1_router = APIRouter()
+api_v1_router.include_router(intelligence_router)
+api_v1_router.include_router(documents_router)
 
 
 @api_v1_router.get("/tenders", response_model=PaginatedResponse[TenderOut], tags=["tenders"])
@@ -499,6 +508,10 @@ async def get_system_sources(db: AsyncSession = Depends(get_db)) -> SystemSource
         ("official_directory", OfficialDirectory),
         ("ogd_records", OgdRecord),
         ("entity_links", EntityLink),
+        ("search_chunks", SearchChunk),
+        ("watchlists", Watchlist),
+        ("watchlist_alerts", WatchlistAlert),
+        ("issue_reports", IssueReport),
     ):
         cnt = (await db.execute(select(func.count()).select_from(model))).scalar_one()
         table_counts[name] = int(cnt or 0)

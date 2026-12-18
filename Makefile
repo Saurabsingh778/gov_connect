@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate revision api web web-install web-build prod-build prod-up prod-down backup-db test lint seed wave1 wave2 wave3 phase2 ingest-all db-doc
+.PHONY: up down logs migrate revision api web web-install web-build prod-build prod-up prod-down backup-db test lint seed wave1 wave2 wave3 phase2 phase5 ingest-all db-doc
 
 up:
 	docker compose up -d
@@ -53,6 +53,9 @@ wave3:
 
 phase2:
 	PYTHONPATH=.:apps/api python -m services.diff_engine.run_phase2
+
+phase5:
+	PYTHONPATH=.:apps/api python -m services.intelligence.run_phase5
 
 ingest-all:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline all
