@@ -1,26 +1,84 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.router import api_v1_router
+from app.core.cache import _get_redis
 from app.core.config import settings
+from app.core.middleware import ObservabilityMiddleware, RateLimitMiddleware
+from app.db.session import get_db
+
+logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO))
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.2.0",
-    description="GovConnect Public Data Intelligence Platform API (Phase 2: Search, Geo Aggregations, Diffs & Entity Graph)",
+    version=settings.app_version,
+    description=(
+        "GovConnect Public Data Intelligence Platform API "
+        "(v1.0: Search, Geo Aggregations, Corrigendum Diffs, Entity Graph & Production Hardening)"
+    ),
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+app.add_middleware(
+    RateLimitMiddleware,
+    max_requests=settings.rate_limit_per_minute,
+    window_seconds=60,
+    enabled=settings.rate_limit_enabled,
+)
+app.add_middleware(ObservabilityMiddleware)
 
 app.include_router(api_v1_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["system"])
 async def health_check() -> dict[str, str]:
-    return {"status": "ok", "service": settings.app_name, "env": settings.app_env, "version": "0.2.0"}
+    """Fast liveness probe for container orchestrators and frontend status badge."""
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "env": settings.app_env,
+        "version": settings.app_version,
+    }
+
+
+@app.get("/ready", tags=["system"])
+async def readiness_check(db: AsyncSession = Depends(get_db)) -> JSONResponse:
+    """Readiness probe verifying PostgreSQL connectivity and optional Redis availability."""
+    db_status = "ok"
+    redis_status = "degraded"
+
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception:
+        db_status = "error"
+
+    redis_client = _get_redis()
+    if redis_client is not None:
+        try:
+            pong = await redis_client.ping()
+            if pong:
+                redis_status = "ok"
+        except Exception:
+            redis_status = "degraded"
+
+    http_status = 200 if db_status == "ok" else 503
+    return JSONResponse(
+        status_code=http_status,
+        content={
+            "status": "ready" if db_status == "ok" else "unready",
+            "database": db_status,
+            "redis": redis_status,
+            "version": settings.app_version,
+        },
+    )

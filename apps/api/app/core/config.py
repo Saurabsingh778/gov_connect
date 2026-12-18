@@ -5,7 +5,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_env: str = "development"
     app_name: str = "GovConnect"
+    app_version: str = "1.0.0"
     log_level: str = "INFO"
+
+    allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = 120
 
     database_url: str = "postgresql+asyncpg://govconnect:govconnect_dev_pass@localhost:5432/govconnect"
     database_url_sync: str = "postgresql+psycopg2://govconnect:govconnect_dev_pass@localhost:5432/govconnect"
@@ -24,6 +29,10 @@ class Settings(BaseSettings):
     @property
     def effective_data_gov_api_key(self) -> str:
         return (self.data_gov_api_key or self.data_gov_in_api_key).strip()
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
 
 
 settings = Settings()

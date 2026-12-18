@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate revision api web web-install test lint seed wave1 wave2 wave3 phase2 ingest-all db-doc
+.PHONY: up down logs migrate revision api web web-install web-build prod-build prod-up prod-down backup-db test lint seed wave1 wave2 wave3 phase2 ingest-all db-doc
 
 up:
 	docker compose up -d
@@ -23,6 +23,21 @@ web-install:
 
 web:
 	cd apps/web && npm run dev
+
+web-build:
+	cd apps/web && npm run typecheck && npm run build
+
+prod-build:
+	docker compose -f docker-compose.prod.yml build
+
+prod-up:
+	docker compose -f docker-compose.prod.yml up -d --build
+
+prod-down:
+	docker compose -f docker-compose.prod.yml down
+
+backup-db:
+	bash infra/scripts/backup_postgres.sh
 
 seed:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline seed-sources
