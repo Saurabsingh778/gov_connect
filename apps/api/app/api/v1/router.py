@@ -16,6 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache_get_json, cache_set_json
 from app.db.models import (
+    ApiKey,
+    PipelineRun,
+    WebhookDelivery,
     Department,
     DocumentVersion,
     EntityLink,
@@ -51,11 +54,13 @@ from app.schemas.api import (
 from services.diff_engine.diff_calculator import compute_version_diff
 
 from app.api.v1.documents import documents_router
+from app.api.v1.developer import developer_router
 from app.api.v1.intelligence import intelligence_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(intelligence_router)
 api_v1_router.include_router(documents_router)
+api_v1_router.include_router(developer_router)
 
 
 @api_v1_router.get("/tenders", response_model=PaginatedResponse[TenderOut], tags=["tenders"])
@@ -512,6 +517,9 @@ async def get_system_sources(db: AsyncSession = Depends(get_db)) -> SystemSource
         ("watchlists", Watchlist),
         ("watchlist_alerts", WatchlistAlert),
         ("issue_reports", IssueReport),
+        ("api_keys", ApiKey),
+        ("webhook_deliveries", WebhookDelivery),
+        ("pipeline_runs", PipelineRun),
     ):
         cnt = (await db.execute(select(func.count()).select_from(model))).scalar_one()
         table_counts[name] = int(cnt or 0)

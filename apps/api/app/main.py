@@ -19,8 +19,9 @@ app = FastAPI(
     version=settings.app_version,
     description=(
         "GovConnect Public Data Intelligence Platform API "
-        "(v1.1: Search, Geo Aggregations, Corrigendum Diffs, Entity Graph, "
-        "Hybrid Semantic Search, Grounded Q&A, Smart Watchlists & Analytics)"
+        "(v2.0: Open Ecosystem, Scoped Developer API Keys, CSV/GeoJSON Exports, "
+        "Connector SDK, Outbound Webhooks, Hybrid Semantic Search, Grounded Q&A, "
+        "Corrigendum Diffs & Entity Graph)"
     ),
 )
 
@@ -34,6 +35,7 @@ app.add_middleware(
 app.add_middleware(
     RateLimitMiddleware,
     max_requests=settings.rate_limit_per_minute,
+    api_key_max_requests=settings.api_key_rate_limit_per_minute,
     window_seconds=60,
     enabled=settings.rate_limit_enabled,
 )

@@ -74,11 +74,11 @@ async def _rank_search_chunks(
             if rec_state != req_state:
                 continue
 
-        hyb, sem, lex = hybrid_score(query, q_vec, ch.title, ch.chunk_text, ch.embedding_json or [])
+        hyb, sem, lex = hybrid_score(query, q_vec, ch.title, ch.content, ch.embedding_json or [])
         if hyb <= 0.0:
             continue
 
-        snippet = ch.chunk_text if len(ch.chunk_text) <= 280 else ch.chunk_text[:277].rstrip() + "..."
+        snippet = ch.content if len(ch.content) <= 280 else ch.content[:277].rstrip() + "..."
         scored.append(
             {
                 "chunk_id": ch.chunk_id,
@@ -243,7 +243,7 @@ async def list_watchlists(
 ) -> list[WatchlistOut]:
     stmt = select(Watchlist).order_by(Watchlist.created_at.desc())
     if user_ref:
-        stmt = stmt.where(Watchlist.user_ref == user_ref.strip())
+        stmt = stmt.where(Watchlist.user_id == user_ref.strip())
     watchlists = (await db.execute(stmt)).scalars().all()
 
     counts_rows = (
@@ -266,7 +266,7 @@ async def list_watchlists(
         out.append(
             WatchlistOut(
                 watchlist_id=wl.watchlist_id,
-                user_ref=wl.user_ref,
+                user_ref=wl.user_id,
                 name=wl.name,
                 filter_query_json=wl.filter_query_json or {},
                 alert_channel=wl.alert_channel,
@@ -286,7 +286,7 @@ async def create_watchlist(
 ) -> WatchlistOut:
     wl = Watchlist(
         watchlist_id=uuid.uuid4(),
-        user_ref=payload.user_ref.strip(),
+        user_id=payload.user_ref.strip(),
         name=payload.name.strip(),
         filter_query_json=payload.filter_query_json or {},
         alert_channel=payload.alert_channel,
@@ -301,7 +301,7 @@ async def create_watchlist(
 
     return WatchlistOut(
         watchlist_id=wl.watchlist_id,
-        user_ref=wl.user_ref,
+        user_ref=wl.user_id,
         name=wl.name,
         filter_query_json=wl.filter_query_json or {},
         alert_channel=wl.alert_channel,
@@ -412,7 +412,7 @@ async def analytics_overview(db: AsyncSession = Depends(get_db)) -> AnalyticsOve
     open_issues_count = int(
         (
             await db.execute(
-                select(func.count(IssueReport.issue_id)).where(IssueReport.status == "OPEN")
+                select(func.count(IssueReport.report_id)).where(IssueReport.status == "OPEN")
             )
         ).scalar_one()
         or 0
@@ -519,18 +519,26 @@ async def create_issue_report(
     db: AsyncSession = Depends(get_db),
 ) -> IssueReportOut:
     report = IssueReport(
-        issue_id=uuid.uuid4(),
+        report_id=uuid.uuid4(),
         entity_type=payload.entity_type,
         entity_id=payload.entity_id,
         issue_category=payload.issue_category,
         description=payload.description.strip(),
-        reporter_ref=payload.reporter_ref.strip() if payload.reporter_ref else None,
         status="OPEN",
     )
     db.add(report)
     await db.commit()
     await db.refresh(report)
-    return IssueReportOut.model_validate(report)
+    return IssueReportOut(
+        issue_id=report.report_id,
+        entity_type=report.entity_type,
+        entity_id=report.entity_id,
+        issue_category=report.issue_category,
+        description=report.description,
+        reporter_ref=payload.reporter_ref.strip() if payload.reporter_ref else None,
+        status=report.status,
+        created_at=report.created_at,
+    )
 
 
 @intelligence_router.get("/issues", response_model=list[IssueReportOut], tags=["quality"])
@@ -546,4 +554,16 @@ async def list_issue_reports(
     if entity_type:
         stmt = stmt.where(IssueReport.entity_type == entity_type.strip().upper())
     rows = (await db.execute(stmt)).scalars().all()
-    return [IssueReportOut.model_validate(r) for r in rows]
+    return [
+        IssueReportOut(
+            issue_id=r.report_id,
+            entity_type=r.entity_type,
+            entity_id=r.entity_id,
+            issue_category=r.issue_category,
+            description=r.description,
+            reporter_ref=None,
+            status=r.status,
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]

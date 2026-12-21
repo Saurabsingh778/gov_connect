@@ -1,4 +1,4 @@
-"""Production observability, security headers, and sliding-window rate-limiting middleware."""
+"""Production observability, security headers, and tiered sliding-window rate-limiting middleware."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from app.core.api_keys import KEY_PREFIX_TAG, hash_api_key
+
 logger = logging.getLogger("govconnect.api")
 
 
@@ -24,31 +26,41 @@ class SlidingWindowRateLimiter:
         self.window_seconds = max(1, window_seconds)
         self._hits: dict[str, deque[float]] = defaultdict(deque)
 
-    def check(self, key: str, now: float | None = None) -> tuple[bool, int, int]:
+    def check(self, key: str, now: float | None = None, *, limit_override: int | None = None) -> tuple[bool, int, int]:
         """Return `(allowed, remaining, retry_after_seconds)`."""
+        limit = max(1, limit_override if limit_override is not None else self.max_requests)
         ts = time.monotonic() if now is None else now
         cutoff = ts - self.window_seconds
         bucket = self._hits[key]
         while bucket and bucket[0] <= cutoff:
             bucket.popleft()
 
-        if len(bucket) >= self.max_requests:
+        if len(bucket) >= limit:
             retry_after = max(1, int(self.window_seconds - (ts - bucket[0])) + 1)
             return False, 0, retry_after
 
         bucket.append(ts)
-        remaining = max(0, self.max_requests - len(bucket))
+        remaining = max(0, limit - len(bucket))
         return True, remaining, 0
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Applies per-IP rate limiting to `/api/*` endpoints while exempting liveness/readiness probes."""
+    """Applies tiered per-IP or per-API-key rate limiting to `/api/*` endpoints."""
 
     EXEMPT_PATHS = {"/health", "/ready", "/docs", "/redoc", "/openapi.json"}
 
-    def __init__(self, app, *, max_requests: int = 120, window_seconds: int = 60, enabled: bool = True) -> None:
+    def __init__(
+        self,
+        app,
+        *,
+        max_requests: int = 120,
+        api_key_max_requests: int = 600,
+        window_seconds: int = 60,
+        enabled: bool = True,
+    ) -> None:
         super().__init__(app)
         self.enabled = enabled
+        self.api_key_max_requests = max(max_requests, api_key_max_requests)
         self.limiter = SlidingWindowRateLimiter(max_requests=max_requests, window_seconds=window_seconds)
 
     async def dispatch(
@@ -59,9 +71,19 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if not self.enabled or request.url.path in self.EXEMPT_PATHS or request.method == "OPTIONS":
             return await call_next(request)
 
-        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        client_ip = forwarded or (request.client.host if request.client else "unknown")
-        allowed, remaining, retry_after = self.limiter.check(client_ip)
+        api_key = request.headers.get("x-api-key", "").strip()
+        if api_key.startswith(KEY_PREFIX_TAG) and len(api_key) >= 24:
+            bucket_key = f"key:{hash_api_key(api_key)[:16]}"
+            active_limit = self.api_key_max_requests
+            tier = "api_key"
+        else:
+            forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+            client_ip = forwarded or (request.client.host if request.client else "unknown")
+            bucket_key = f"ip:{client_ip}"
+            active_limit = self.limiter.max_requests
+            tier = "public_ip"
+
+        allowed, remaining, retry_after = self.limiter.check(bucket_key, limit_override=active_limit)
 
         if not allowed:
             return JSONResponse(
@@ -69,14 +91,16 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 content={"detail": "Rate limit exceeded. Please retry shortly."},
                 headers={
                     "Retry-After": str(retry_after),
-                    "X-RateLimit-Limit": str(self.limiter.max_requests),
+                    "X-RateLimit-Limit": str(active_limit),
                     "X-RateLimit-Remaining": "0",
+                    "X-RateLimit-Tier": tier,
                 },
             )
 
         response = await call_next(request)
-        response.headers["X-RateLimit-Limit"] = str(self.limiter.max_requests)
+        response.headers["X-RateLimit-Limit"] = str(active_limit)
         response.headers["X-RateLimit-Remaining"] = str(remaining)
+        response.headers["X-RateLimit-Tier"] = tier
         return response
 
 

@@ -82,6 +82,30 @@ services:
     ports:
       - "${WEB_PORT:-3000}:3000"
 
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: govconnect-worker-prod
+    restart: unless-stopped
+    command: ["python", "-m", "services.scheduler.worker", "--tier", "TIER_1_HOURLY", "--daemon", "--interval-seconds", "3600"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-govconnect}:${POSTGRES_PASSWORD:-govconnect_dev_pass}@postgres:5432/${POSTGRES_DB:-govconnect}
+      DATABASE_URL_SYNC: postgresql+psycopg2://${POSTGRES_USER:-govconnect}:${POSTGRES_PASSWORD:-govconnect_dev_pass}@postgres:5432/${POSTGRES_DB:-govconnect}
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT_URL: http://s3:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin123}
+      S3_BUCKET_RAW_DOCS: ${S3_BUCKET_RAW_DOCS:-govconnect-raw-docs}
+      DATA_GOV_API_KEY: ${DATA_GOV_API_KEY:-}
+
 volumes:
   postgres_prod_data:
   redis_prod_data:

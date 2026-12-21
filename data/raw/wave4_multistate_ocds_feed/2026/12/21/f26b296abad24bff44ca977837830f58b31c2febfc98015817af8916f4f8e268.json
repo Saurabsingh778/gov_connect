@@ -1,0 +1,99 @@
+{
+  "records": [
+    {
+      "official_ref_no": "HP/PWD/2026/NH-05/001",
+      "title": "Strengthening and Slope Protection Works on Shimla-Rampur Corridor",
+      "department_name": "Public Works Department, Himachal Pradesh",
+      "state": "Himachal Pradesh",
+      "district": "Shimla",
+      "estimated_value_inr": "185000000",
+      "bid_open_date": "2026-11-10T05:30:00+00:00",
+      "bid_close_date": "2026-12-15T11:30:00+00:00",
+      "status": "OPEN",
+      "clauses": [
+        "Eligibility: Class-A civil contractor registered with HPPWD.",
+        "Completion period: 18 months from date of work order.",
+        "EMD: 2% of estimated project cost via online treasury challan."
+      ],
+      "corrigendum": {
+        "official_ref_no": "HP/PWD/2026/NH-05/001-CORR-1",
+        "estimated_value_inr": "196500000",
+        "bid_close_date": "2026-12-29T11:30:00+00:00",
+        "status": "EXTENDED",
+        "clauses": [
+          "Eligibility: Class-A civil contractor registered with HPPWD or CPWD.",
+          "Completion period: 21 months from date of work order.",
+          "EMD: 2% of estimated project cost via online treasury challan.",
+          "Geotechnical soil testing report mandatory before Stage-2 billing."
+        ]
+      }
+    },
+    {
+      "official_ref_no": "KA/WRD/2026/IRR/042",
+      "title": "Modernization of Upper Krishna Left Bank Canal Micro-Irrigation Network",
+      "department_name": "Water Resources Department, Karnataka",
+      "state": "Karnataka",
+      "district": "Vijayapura",
+      "estimated_value_inr": "420000000",
+      "bid_open_date": "2026-11-18T06:00:00+00:00",
+      "bid_close_date": "2026-12-22T12:00:00+00:00",
+      "status": "OPEN",
+      "clauses": [
+        "SCADA telemetry sensors required across 24 canal off-take gates.",
+        "Minimum average annual turnover of INR 120 Crore over last 3 years."
+      ],
+      "corrigendum": {
+        "official_ref_no": "KA/WRD/2026/IRR/042-CORR-1",
+        "estimated_value_inr": "420000000",
+        "bid_close_date": "2027-01-05T12:00:00+00:00",
+        "status": "EXTENDED",
+        "clauses": [
+          "SCADA telemetry sensors required across 24 canal off-take gates.",
+          "Minimum average annual turnover of INR 100 Crore over last 3 years.",
+          "Joint venture up to 2 partners permitted with 51% lead-partner share."
+        ]
+      }
+    },
+    {
+      "official_ref_no": "MH/UDD/2026/SWM/118",
+      "title": "Integrated Bio-CNG and Solid Waste Processing Facility for Pune Metropolitan Region",
+      "department_name": "Urban Development Department, Maharashtra",
+      "state": "Maharashtra",
+      "district": "Pune",
+      "estimated_value_inr": "615000000",
+      "bid_open_date": "2026-11-25T05:30:00+00:00",
+      "bid_close_date": "2027-01-10T11:30:00+00:00",
+      "status": "OPEN",
+      "clauses": [
+        "Design capacity: 350 TPD organic municipal waste processing.",
+        "Concession period: 15 years under DBFOT model."
+      ]
+    },
+    {
+      "official_ref_no": "RJ/ENERGY/2026/SOLAR/209",
+      "title": "Grid-Connected 120 MW Solar Park Substation and 132kV Evacuation Line in Barmer",
+      "department_name": "Energy Department, Rajasthan",
+      "state": "Rajasthan",
+      "district": "Barmer",
+      "estimated_value_inr": "540000000",
+      "bid_open_date": "2026-12-01T05:30:00+00:00",
+      "bid_close_date": "2027-01-15T11:30:00+00:00",
+      "status": "OPEN",
+      "clauses": [
+        "ALMM-approved bifacial photovoltaic modules required.",
+        "Bay extension at Barmer 220kV GSS included in turnkey scope."
+      ],
+      "corrigendum": {
+        "official_ref_no": "RJ/ENERGY/2026/SOLAR/209-CORR-1",
+        "estimated_value_inr": "558000000",
+        "bid_close_date": "2027-01-25T11:30:00+00:00",
+        "status": "EXTENDED",
+        "clauses": [
+          "ALMM-approved bifacial photovoltaic modules required.",
+          "Bay extension at Barmer 220kV GSS included in turnkey scope.",
+          "Battery energy storage readiness pad added to substation layout."
+        ]
+      }
+    }
+  ]
+}

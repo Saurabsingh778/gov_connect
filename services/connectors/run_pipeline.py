@@ -12,7 +12,9 @@ from services.connectors.wave2.ogd_client import DataGovInClient
 from services.connectors.wave2.ogd_pipeline import ingest_ogd_resource, run_configured_ogd_resources
 from services.connectors.wave3.cppp_connector import ingest_cppp_tenders
 from services.connectors.wave3.official_directory_connector import ingest_official_directory
+from services.connectors.sdk import registry
 from services.connectors.wave3.projects_connector import ingest_live_india_public_projects, ingest_projects_file
+from services.connectors.wave4.state_ocds_connector import ingest_multistate_tenders
 from services.doc_intel.pdf_extractor import extract_pdf_file
 from services.doc_intel.tender_parser import extract_tender_fields
 
@@ -84,6 +86,17 @@ def cmd_wave3(
             print(f"[wave3:projects] {proj_stats}")
 
 
+def cmd_wave4(feed_file: str | None = None) -> None:
+    with SessionLocal() as session:
+        stats = ingest_multistate_tenders(session, feed_path=Path(feed_file) if feed_file else None)
+        print(f"[wave4:multistate] {stats}")
+
+
+def cmd_sdk_list() -> None:
+    manifests = [m.to_dict() for m in registry.list_manifests()]
+    print(json.dumps(manifests, indent=2))
+
+
 def cmd_ogd_fetch(resource_id: str, target: str, limit: int, sector: str | None) -> None:
     with SessionLocal() as session, DataGovInClient() as client:
         stats = ingest_ogd_resource(
@@ -147,7 +160,12 @@ def main() -> None:
     p_pdf.add_argument("--source-code", default="cppp_central_tenders_feed")
     p_pdf.add_argument("--source-url", default="https://eprocure.gov.in/cppp/local-test.pdf")
 
-    p_all = sub.add_parser("all", help="Run seed-sources -> wave1 -> wave2 -> wave3")
+    p_w4 = sub.add_parser("wave4", help="Run Wave 4: Multi-State Open Procurement & Corrigenda (SDK)")
+    p_w4.add_argument("--feed-file", type=str, default=None, help="Optional local CSV or JSON feed file")
+
+    sub.add_parser("sdk-list", help="List all registered Connector SDK plugins as JSON")
+
+    p_all = sub.add_parser("all", help="Run seed-sources -> wave1 -> wave2 -> wave3 -> wave4")
     p_all.add_argument("--limit", type=int, default=200)
     p_all.add_argument("--max-tenders", type=int, default=100)
 
@@ -171,11 +189,16 @@ def main() -> None:
         cmd_ogd_fetch(args.resource_id, args.target, args.limit, args.sector)
     elif args.command == "parse-pdf":
         cmd_parse_pdf(args.pdf, args.source_code, args.source_url)
+    elif args.command == "wave4":
+        cmd_wave4(feed_file=args.feed_file)
+    elif args.command == "sdk-list":
+        cmd_sdk_list()
     elif args.command == "all":
         cmd_seed_sources()
         cmd_wave1()
         cmd_wave2(limit=args.limit)
         cmd_wave3(max_tenders=args.max_tenders)
+        cmd_wave4()
 
 
 if __name__ == "__main__":

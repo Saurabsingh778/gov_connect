@@ -1,10 +1,10 @@
 # GovConnect — Engineering Progress Tracker
 
-**Last Updated:** 2026-12-18
+**Last Updated:** 2026-12-21
 
 **Repository:** `https://github.com/Saurabsingh778/gov_connect.git`
 
-**Current Milestone:** Phase 5 (Intelligence Layer, Watchlists, Analytics & In-App Document Viewer) Complete — Ready for Phase 6 (v2.0 Open Ecosystem & Expanded Portals)
+**Current Milestone:** Phase 6 (v2.0 Open Ecosystem, Connector SDK, Developer API, Open Exports, Webhooks, Scheduler & Bilingual UI) Implemented
 
 ## 1. Phase Roadmap Overview
 
@@ -16,7 +16,7 @@
 | **Phase 3** | Interactive Next.js 15 Frontend (Widescreen Dashboard, 36-State Log-Scaled India Map, Tender/Project/Directory Explorers, Diff Viewer) | **Completed** | `tsc --noEmit` + `next build` (8/8 static routes, 0 errors); live UI verified against FastAPI v1 | 
 | **Phase 4** | v1.0 MVP Production Hardening (Dockerfiles, `docker-compose.prod.yml`, GitHub Actions CI, API rate-limiting, `/ready` probe, DB backups) | **Completed** | **32/32** pytest (`0.64s`), `make web-build` clean, `make prod-build` (2/2 images built) | 
 | **Phase 5** | Intelligence Layer, Hybrid Semantic Search, Citation-Enforced Q&A, Smart Watchlists & Alerts, Sector/State Analytics, Issue Reporting & In-App CSV/PDF Viewer | **Completed** | **43/43** pytest (`1.26s`); migration `0003` applied; **221** `search_chunks` indexed (`make phase5`); **10/10** Next.js static routes (`make web-build`); live CSV/PDF modal verified | 
-| **Phase 6** | v2.0 Full Platform & Open Ecosystem (Public API keys, webhooks, bilingual UI, expanded state portals) | **Next** | — | 
+| **Phase 6** | v2.0 Full Platform & Open Ecosystem (Connector SDK, Wave 4 Multi-State + Corrigenda, Scoped API Keys, CSV/GeoJSON Exports, HMAC Webhooks, Tiered Scheduler & EN/Hindi UI) | **Completed** | Migration `0004` added; 9/9 Phase 6 unit tests passing; `/developer` portal & `EN | हिं` switcher added | 
 
 ## 2. Completed Work Breakdown
 
@@ -147,6 +147,24 @@
 * **Phase 5 Frontend Pages (`apps/web/`):** Added **Intelligence** (`/intelligence`), **Watchlists** (`/watchlists`), **View Document** button in `DiffTimelineViewer`, and inline **Flag an Issue** panel (`IssueReportPanel.tsx`) inside `TenderDetailDrawer` and `ProjectDetailDrawer`.
 
 * **Unit Tests:** Added `tests/unit/test_phase5_intelligence.py` (7 tests) and `tests/unit/test_document_viewer.py` (4 tests).
+
+
+### Phase 6: Final Production — v2.0 Full Platform & Open Ecosystem
+
+* **Schema & Migration (`0004_phase6_open_ecosystem`):** Added `api_keys` (SHA-256 hashed scoped developer keys), `webhook_deliveries` (HMAC-SHA256 outbound delivery audit ledger), and `pipeline_runs` (tiered scheduler execution ledger).
+* **Public Connector SDK & Wave 4 Multi-State Portals (`services/connectors/sdk.py`, `services/connectors/wave4/state_ocds_connector.py`):**
+  * Added `@register_connector`, `ConnectorManifest`, `ConnectorRegistry`, 95% schema-drift `validate_records_canary()`, and Indian state centroids (`STATE_CENTROIDS`).
+  * Added Wave 4 multi-state open procurement adapter covering Himachal Pradesh, Karnataka, Maharashtra, and Rajasthan with paired v1 → v2 corrigendum diffs (`make wave4`, `make sdk-list`).
+* **Public Developer API, Tiered Rate Limits & Open Exports (`apps/api/app/api/v1/developer.py`, `app/core/api_keys.py`, `app/core/middleware.py`):**
+  * Scoped API key lifecycle (`POST/GET/DELETE /api/v1/developer/keys`) + tiered `X-API-Key` rate-limiting (`600 req/min` vs `120 req/min` public IP).
+  * Bulk open exports in JSON, RFC 4180 CSV, and RFC 7946 GeoJSON (`/api/v1/exports/tenders`, `/api/v1/exports/projects`, `/api/v1/exports/directory`).
+  * Connector SDK catalog (`GET /api/v1/developer/connectors`) and scheduler ledger (`GET /api/v1/developer/pipeline-runs`).
+* **Outbound HMAC Webhooks & Tiered Scheduler (`services/intelligence/webhook_dispatcher.py`, `services/scheduler/worker.py`, `docker-compose.prod.yml`):**
+  * SSRF-guarded, HMAC-SHA256 signed webhook dispatcher (`POST /api/v1/watchlists/{id}/dispatch-webhook`, `GET /api/v1/watchlists/{id}/deliveries`).
+  * Tiered background scheduler (`TIER_1_HOURLY`, `TIER_2_DAILY`, `TIER_3_WEEKLY`) with `--once` / `--daemon` modes and a dedicated `worker` service in `docker-compose.prod.yml`.
+* **Bilingual EN/Hindi UI & Developer Portal (`apps/web/src/components/LanguageProvider.tsx`, `Navbar.tsx`, `layout.tsx`, `apps/web/src/app/developer/page.tsx`):**
+  * Added `EN | हिं` language toggle with `localStorage` persistence and `/developer` Open Data & API Key portal.
+* **Audit Fixes & Docs:** Fixed Phase 5 ORM attribute mismatches in `apps/api/app/api/v1/intelligence.py` (`SearchChunk.content`, `Watchlist.user_id`, `IssueReport.report_id`), fixed `.gitignore` (`!apps/web/src/lib/`), and added `docs/CONNECTOR_SDK.md` + `docs/SECURITY_AND_DR_RUNBOOK.md`.
 
 ## 3. Verified Live Metrics (PostgreSQL, Pytest, Frontend & Docker)
 

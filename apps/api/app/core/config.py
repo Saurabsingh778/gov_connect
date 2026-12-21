@@ -5,12 +5,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_env: str = "development"
     app_name: str = "GovConnect"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     log_level: str = "INFO"
 
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     rate_limit_enabled: bool = True
     rate_limit_per_minute: int = 120
+    api_key_rate_limit_per_minute: int = 600
+
+    webhook_signing_secret: str = "govconnect-dev-webhook-secret"
+    webhook_allow_private_ips: bool = False
+    webhook_timeout_seconds: float = 10.0
 
     database_url: str = "postgresql+asyncpg://govconnect:govconnect_dev_pass@localhost:5432/govconnect"
     database_url_sync: str = "postgresql+psycopg2://govconnect:govconnect_dev_pass@localhost:5432/govconnect"

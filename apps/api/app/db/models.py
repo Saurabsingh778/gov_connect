@@ -271,3 +271,59 @@ class IssueReport(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="OPEN", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ApiKey(Base):
+    """Phase 6 scoped developer API keys (only SHA-256 hash is persisted)."""
+
+    __tablename__ = "api_keys"
+
+    key_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    key_prefix: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    scopes_json: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    rate_limit_per_minute: Mapped[int] = mapped_column(Integer, nullable=False, default=600)
+    owner_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class WebhookDelivery(Base):
+    """Phase 6 outbound HMAC-signed webhook delivery audit log for watchlist alerts."""
+
+    __tablename__ = "webhook_deliveries"
+
+    delivery_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    watchlist_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("watchlists.watchlist_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    alert_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("watchlist_alerts.alert_id", ondelete="SET NULL"), nullable=True
+    )
+    target_url: Mapped[str] = mapped_column(Text, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, default="watchlist.alert")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="PENDING", index=True)
+    http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    signature_header: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class PipelineRun(Base):
+    """Phase 6 tiered background scheduler execution ledger."""
+
+    __tablename__ = "pipeline_runs"
+
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    job_name: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    tier: Mapped[str] = mapped_column(String(32), nullable=False, default="TIER_2_DAILY")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="RUNNING", index=True)
+    records_processed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    summary_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -7,26 +7,31 @@ import {
   Activity,
   Bell,
   Building2,
+  Code2,
   FileText,
   FolderKanban,
+  Languages,
   Landmark,
   Map as MapIcon,
   Sparkles,
 } from "lucide-react";
 import { fetchHealth } from "@/lib/api";
+import { useLanguage } from "@/components/LanguageProvider";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", icon: MapIcon },
-  { href: "/intelligence", label: "Intelligence", icon: Sparkles },
-  { href: "/watchlists", label: "Watchlists", icon: Bell },
-  { href: "/tenders", label: "Tenders", icon: FileText },
-  { href: "/projects", label: "Projects", icon: FolderKanban },
-  { href: "/directory", label: "Directory", icon: Building2 },
-  { href: "/system", label: "System Health", icon: Activity },
+  { href: "/", labelKey: "navDashboard", icon: MapIcon },
+  { href: "/intelligence", labelKey: "navIntelligence", icon: Sparkles },
+  { href: "/watchlists", labelKey: "navWatchlists", icon: Bell },
+  { href: "/tenders", labelKey: "navTenders", icon: FileText },
+  { href: "/projects", labelKey: "navProjects", icon: FolderKanban },
+  { href: "/directory", labelKey: "navDirectory", icon: Building2 },
+  { href: "/developer", labelKey: "navDeveloper", icon: Code2 },
+  { href: "/system", labelKey: "navSystem", icon: Activity },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
+  const { locale, toggleLocale, t } = useLanguage();
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [apiVersion, setApiVersion] = useState<string>("");
 
@@ -60,7 +65,7 @@ export function Navbar() {
                 GovConnect
               </span>
               <span className="text-[11px] text-slate-500 block">
-                India Public-Data Intelligence
+                {t("brandSubtitle")}
               </span>
             </div>
           </Link>
@@ -81,7 +86,7 @@ export function Navbar() {
                   }`}
                 >
                   <Icon className="h-4 w-4" />
-                  {item.label}
+                  {t(item.labelKey)}
                 </Link>
               );
             })}
@@ -89,6 +94,16 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleLocale}
+            title="Switch between English and Hindi"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:ring-indigo-200 transition-colors"
+          >
+            <Languages className="h-3.5 w-3.5" />
+            <span>{locale === "en" ? "EN | हिं" : "हिं | EN"}</span>
+          </button>
+
           <Link
             href="/system"
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ring-1 ring-inset transition-colors ${
@@ -109,10 +124,10 @@ export function Navbar() {
               }`}
             />
             {apiOnline === true
-              ? `API v${apiVersion || "0.2"} Online`
+              ? `${t("apiOnlinePrefix")}${apiVersion || "2.0.0"} ${t("apiOnlineSuffix")}`
               : apiOnline === false
-                ? "API Offline"
-                : "Checking API..."}
+                ? t("apiOffline")
+                : t("apiChecking")}
           </Link>
         </div>
       </div>
@@ -134,7 +149,7 @@ export function Navbar() {
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
-              {item.label}
+              {t(item.labelKey)}
             </Link>
           );
         })}
