@@ -46,6 +46,9 @@ All portal-specific formats normalize into a unified schema so the frontend and 
 | `official_directory` | `record_id`, `department_id`, `designation`, `officer_name`, `office_email`, `jurisdiction`, `source_doc_id`, `as_of_date` | Publicly disclosed nodal officers, sanctioned strength, and official directories (no private PII) |
 | `entity_links` | `link_id`, `from_type`, `from_id`, `to_type`, `to_id`, `relation_type`, `confidence_score` | Cross-linking graph (e.g., `tender -> funds -> project`, `officer -> oversees -> department`) |
 | `watchlists` | `watchlist_id`, `user_id`, `filter_query_json`, `alert_channel`, `frequency`, `last_notified_at` | User subscriptions for automated tender, project, and corrigendum alerts |
+| `fiscal_flows` | `flow_id`, `fiscal_year`, `period`, `estimate_type`, `flow_stage`, `category`, `sub_category`, `method`, `state`, `department_id`, `amount_inr`, `share_pct`, `source_doc_id` | Tracks end-to-end public money flow (Earning -> Borrowing -> Allocation -> Expenditure) with When/Where/How dimensions |
+| `public_debt_instruments` | `instrument_id`, `fiscal_year`, `lender_or_market`, `instrument_type`, `principal_inr`, `interest_rate_pct`, `maturity_year`, `linked_project_id`, `source_doc_id` | Tracks domestic market loans (G-Secs, T-Bills, NSSF) and external multilateral sovereign loans |
+| `disbursement_tranches, `state_fiscal_transfers` (28-State 10-year 14th/15th/16th FC devolution & capex loans)` | `tranche_id`, `fiscal_year`, `scheme_or_program`, `disbursement_method`, `state`, `sanctioned_inr`, `released_inr`, `utilized_inr`, `release_quarter`, `source_doc_id` | Tracks how and when sanctioned funds are released and utilized across DBT/PFMS, SNA, devolution, and procurement |
 
 ---
 
@@ -159,6 +162,32 @@ All portal-specific formats normalize into a unified schema so the frontend and 
 - [ ] **Security & Load Audit:** Run load testing (Locust/k6) simulating 10x traffic spikes, conduct OWASP security review, and finalize disaster-recovery runbooks.
 
 **Exit Criteria:** Production v2.0 handles high concurrent traffic smoothly, supports modular portal onboarding in <1 day per new source, and maintains automated data-quality SLAs.
+
+---
+
+### Phase 7: Public Money Flow Intelligence ("Follow the Rupee") (Weeks 25–28)
+**Objective:** Track the complete lifecycle of Indian public money—from **Earning** (Direct/Indirect Taxes, Non-Tax Revenue) and **Borrowing/Loans** (Domestic G-Secs, NSSF, Multilateral External Debt) to **Allocation** and **Spending**—explicitly answering **When**, **Where**, and **How** (disbursement mechanisms) every rupee moves.
+
+- [x] **Canonical Public Finance Schema (`0005_phase7_money_flow`):** Add `fiscal_flows`, `public_debt_instruments`, and `disbursement_tranches` linked to `departments`, `projects`, `raw_documents`, and `entity_links`.
+- [x] **Wave 5 Public Finance Connectors (`services/connectors/wave5/`):** Register SDK-compliant adapters for Union Budget *Budget at a Glance* (`FY2024-25 Actuals`, `FY2025-26 RE`, `FY2026-27 BE`), CGA quarterly fiscal burn profiles, RBI public debt/borrowing instruments, and DBT/PFMS/SNA disbursement tranches.
+- [x] **Finance Intelligence APIs & Open Exports (`/api/v1/finance/*`):** Expose `/finance/overview`, `/finance/flow-graph` (Earning + Loans → Consolidated Fund → Spending), `/finance/timeline` (When), `/finance/loans`, `/finance/methods` (How), and `/exports/finance` (CSV/JSON).
+- [x] **Grounded Q&A & Search Integration:** Index `FISCAL_FLOW` records into `search_chunks` so Hybrid Semantic Search and Citation-Enforced Q&A answer budget, borrowing, and spending questions with verified source citations.
+- [x] **Interactive Money Flow Explorer (`/money-flow`):** Build a widescreen, bilingual visual explorer with FY/estimate switching, Earning→Loans→Spending flow breakdown, quarterly burn-rate chart, disbursement method utilization bars, and sovereign debt table.
+
+**Exit Criteria:** Users can trace any fiscal year's Union Rupee end-to-end (Earning → Loans → Spend), inspect quarterly burn rates and disbursement methods, export CSV/JSON, and query fiscal flows in Grounded Q&A.
+
+---
+
+- [x] **Phase 7.2 Deep Ledger Upgrade:** 10-year series (`FY2017-18`–`FY2026-27`), 3-tier `Pool → Ministry/Demand for Grant → Major Head Code` accounting hierarchy with BE/RE/Actual slippage (`0006_phase7_deep_money_flow`), 28-State 14th→15th→16th FC devolution comparisons, interactive SVG Sankey flow graph, and side-by-side multi-year flow comparator (`/api/v1/finance/history`, `/drilldown`, `/compare`, `/states`).
+
+### Phase 8: DPDP-Compliant Public Employee & Workforce Intelligence (Weeks 29–32)
+**Objective:** Expand public accountability into government workforce capacity and establishment expenditure while strictly upholding India's DPDP Act, 2023 (zero private PII).
+
+- [ ] **Sanctioned vs. Filled vs. Vacant Strength Analytics:** Ingest Department of Expenditure Pay Research Unit (PRU) and Union Budget *Statement of Strength of Establishment* datasets across Central Ministries, States, and Group A/B/C cadres.
+- [ ] **Pay, Allowances & Pension Flow Cross-Links:** Link establishment strength directly to Phase 7 `fiscal_flows` (salary & pension share of revenue expenditure, including SPARSH defence pensions).
+- [ ] **Public Civil Lists & Transfer/Posting Tracker:** Track publicly gazetted senior appointments, nodal officers, and PSU board disclosures with versioned posting history and automated PII scrubbing.
+
+**Exit Criteria:** Interactive Workforce & Establishment Strength explorer live with zero DPDP PII leakage and direct links to ministry budgets.
 
 ---
 

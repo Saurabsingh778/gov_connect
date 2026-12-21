@@ -41,6 +41,7 @@ from app.schemas.developer import (
 )
 from services.connectors.sdk import get_state_centroid, registry
 from services.connectors.wave4 import state_ocds_connector as _wave4_reg  # noqa: F401
+from services.connectors.wave5 import money_flow_connector as _wave5_reg  # noqa: F401
 from services.intelligence.webhook_dispatcher import (
     build_watchlist_webhook_payload,
     send_webhook_http,

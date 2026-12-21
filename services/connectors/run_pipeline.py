@@ -15,6 +15,7 @@ from services.connectors.wave3.official_directory_connector import ingest_offici
 from services.connectors.sdk import registry
 from services.connectors.wave3.projects_connector import ingest_live_india_public_projects, ingest_projects_file
 from services.connectors.wave4.state_ocds_connector import ingest_multistate_tenders
+from services.connectors.wave5.money_flow_connector import ingest_money_flow
 from services.doc_intel.pdf_extractor import extract_pdf_file
 from services.doc_intel.tender_parser import extract_tender_fields
 
@@ -92,6 +93,12 @@ def cmd_wave4(feed_file: str | None = None) -> None:
         print(f"[wave4:multistate] {stats}")
 
 
+def cmd_wave5(feed_file: str | None = None) -> None:
+    with SessionLocal() as session:
+        stats = ingest_money_flow(session, feed_path=Path(feed_file) if feed_file else None)
+        print(f"[wave5:money_flow] {stats}")
+
+
 def cmd_sdk_list() -> None:
     manifests = [m.to_dict() for m in registry.list_manifests()]
     print(json.dumps(manifests, indent=2))
@@ -163,6 +170,9 @@ def main() -> None:
     p_w4 = sub.add_parser("wave4", help="Run Wave 4: Multi-State Open Procurement & Corrigenda (SDK)")
     p_w4.add_argument("--feed-file", type=str, default=None, help="Optional local CSV or JSON feed file")
 
+    p_w5 = sub.add_parser("wave5", help="Run Wave 5: Union Budget, CGA & RBI Public Money Flow")
+    p_w5.add_argument("--feed-file", type=str, default=None, help="Optional local money-flow JSON file")
+
     sub.add_parser("sdk-list", help="List all registered Connector SDK plugins as JSON")
 
     p_all = sub.add_parser("all", help="Run seed-sources -> wave1 -> wave2 -> wave3 -> wave4")
@@ -191,6 +201,8 @@ def main() -> None:
         cmd_parse_pdf(args.pdf, args.source_code, args.source_url)
     elif args.command == "wave4":
         cmd_wave4(feed_file=args.feed_file)
+    elif args.command == "wave5":
+        cmd_wave5(feed_file=args.feed_file)
     elif args.command == "sdk-list":
         cmd_sdk_list()
     elif args.command == "all":
@@ -199,6 +211,7 @@ def main() -> None:
         cmd_wave2(limit=args.limit)
         cmd_wave3(max_tenders=args.max_tenders)
         cmd_wave4()
+        cmd_wave5()
 
 
 if __name__ == "__main__":

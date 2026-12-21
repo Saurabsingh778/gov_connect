@@ -8,6 +8,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
   en: {
     brandSubtitle: "India Public-Data Intelligence",
     navDashboard: "Dashboard",
+    navMoneyFlow: "Money Flow",
     navIntelligence: "Intelligence",
     navWatchlists: "Watchlists",
     navTenders: "Tenders",
@@ -37,6 +38,7 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
   hi: {
     brandSubtitle: "भारत लोक-डेटा इंटेलिजेंस प्लेटफ़ॉर्म",
     navDashboard: "डैशबोर्ड",
+    navMoneyFlow: "धन प्रवाह",
     navIntelligence: "इंटेलिजेंस",
     navWatchlists: "वॉचलिस्ट",
     navTenders: "निविदाएँ",

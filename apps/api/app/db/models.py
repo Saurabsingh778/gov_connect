@@ -327,3 +327,115 @@ class PipelineRun(Base):
     summary_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class FiscalFlow(Base):
+    """Phase 7 public money flow ledger (Earning -> Borrowing -> Allocation -> Expenditure)."""
+
+    __tablename__ = "fiscal_flows"
+
+    flow_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    fiscal_year: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # e.g. FY2026-27
+    period: Mapped[str] = mapped_column(String(16), nullable=False, default="ANNUAL", index=True)  # ANNUAL, Q1..Q4
+    estimate_type: Mapped[str] = mapped_column(String(24), nullable=False, default="BUDGET_ESTIMATE")
+    flow_stage: Mapped[str] = mapped_column(String(24), nullable=False, index=True)  # EARNING, BORROWING, ALLOCATION, EXPENDITURE
+    category: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    sub_category: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    method: Mapped[str] = mapped_column(String(64), nullable=False, index=True)  # DIRECT_TAX, GST, SOVEREIGN_BOND, DBT_PFMS, etc.
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True)
+    flow_code: Mapped[str | None] = mapped_column(String(96), nullable=True, index=True)
+    parent_flow_code: Mapped[str | None] = mapped_column(String(96), nullable=True, index=True)
+    depth_level: Mapped[int] = mapped_column(Integer, nullable=False, default=1, index=True)
+    demand_no: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    major_head_code: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    ministry_name: Mapped[str | None] = mapped_column(String(180), nullable=True, index=True)
+    account_type: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    amount_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    budget_estimate_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    revised_estimate_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    actual_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    share_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "fiscal_year",
+            "period",
+            "estimate_type",
+            "flow_stage",
+            "category",
+            "method",
+            name="uq_fiscal_flows_key",
+        ),
+    )
+
+
+class PublicDebtInstrument(Base):
+    """Phase 7 domestic and external sovereign borrowing/loan instruments."""
+
+    __tablename__ = "public_debt_instruments"
+
+    instrument_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    fiscal_year: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    instrument_code: Mapped[str] = mapped_column(String(80), nullable=False)
+    lender_or_market: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    instrument_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)  # DOMESTIC_GSEC, NSSF, TBILL, MULTILATERAL_LOAN, STATE_CAPEX_LOAN
+    principal_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    interest_rate_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    maturity_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    purpose: Mapped[str | None] = mapped_column(Text, nullable=True)
+    linked_project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.project_id"), nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("fiscal_year", "instrument_code", name="uq_public_debt_fy_code"),
+    )
+
+
+class DisbursementTranche(Base):
+    """Phase 7 scheme/program fund release & utilization ledger (How & When money reaches ground)."""
+
+    __tablename__ = "disbursement_tranches"
+
+    tranche_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    fiscal_year: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    scheme_or_program: Mapped[str] = mapped_column(String(240), nullable=False, index=True)
+    disbursement_method: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    release_quarter: Mapped[str] = mapped_column(String(16), nullable=False, default="FULL_YEAR")
+    sanctioned_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    released_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    utilized_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    beneficiary_or_scope: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("fiscal_year", "scheme_or_program", "release_quarter", name="uq_tranche_fy_scheme_qtr"),
+    )
+
+
+class StateFiscalTransfer(Base):
+    """Phase 7.2 state-wise Central Tax Devolution, Finance Commission Grants & 50-Yr Capex Loans (10-Year Series)."""
+
+    __tablename__ = "state_fiscal_transfers"
+
+    transfer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    fiscal_year: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    state: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    fc_cycle: Mapped[str] = mapped_column(String(24), nullable=False)  # 14TH_FC, 15TH_FC, 16TH_FC
+    devolution_share_pct: Mapped[float] = mapped_column(Float, nullable=False)
+    tax_devolution_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    fc_grants_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    capex_loan_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False, default=Decimal("0"))
+    total_transfer_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("fiscal_year", "state", name="uq_state_fiscal_transfer_fy_state"),
+    )

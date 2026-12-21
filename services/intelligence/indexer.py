@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.db.models import Department, OfficialDirectory, Project, SearchChunk, Tender
+from app.db.models import Department, FiscalFlow, OfficialDirectory, Project, SearchChunk, Tender
 from services.intelligence.embeddings import embed_text
 
 
@@ -61,7 +61,7 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
         d.department_id: d.name for d in session.execute(select(Department)).scalars().all()
     }
 
-    counts = {"tenders_indexed": 0, "projects_indexed": 0, "officials_indexed": 0}
+    counts = {"tenders_indexed": 0, "projects_indexed": 0, "officials_indexed": 0, "fiscal_flows_indexed": 0}
 
     for t in session.execute(select(Tender)).scalars().all():
         dept = dept_by_id.get(t.department_id, "") if t.department_id else ""
@@ -147,6 +147,42 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
             },
         )
         counts["officials_indexed"] += 1
+
+
+    for f in session.execute(select(FiscalFlow).where(FiscalFlow.period == "ANNUAL")).scalars().all():
+        title = f"{f.fiscal_year} {f.flow_stage.title()}: {f.category}"
+        cr_val = f.amount_inr / 10000000
+        content = " ".join(
+            part
+            for part in (
+                f.fiscal_year,
+                f.estimate_type,
+                f.flow_stage,
+                f.category,
+                f.sub_category or "",
+                f.method,
+                f"INR {cr_val:,.0f} Crore",
+                f"{f.share_pct}% share" if f.share_pct is not None else "",
+                f.notes or "",
+            )
+            if part
+        )
+        _upsert_chunk(
+            session,
+            entity_type="FISCAL_FLOW",
+            entity_id=f.flow_id,
+            title=title,
+            content=content,
+            metadata={
+                "fiscal_year": f.fiscal_year,
+                "flow_stage": f.flow_stage,
+                "method": f.method,
+                "state": f.state or "India",
+                "value_inr": str(f.amount_inr),
+                "share_pct": f.share_pct,
+            },
+        )
+        counts["fiscal_flows_indexed"] += 1
 
     session.commit()
     return counts

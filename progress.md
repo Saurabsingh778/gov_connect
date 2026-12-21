@@ -4,7 +4,7 @@
 
 **Repository:** `https://github.com/Saurabsingh778/gov_connect.git`
 
-**Current Milestone:** Phase 6 (v2.0 Open Ecosystem, Connector SDK, Developer API, Open Exports, Webhooks, Scheduler & Bilingual UI) Implemented
+**Current Milestone:** Phase 7 (Public Money Flow Intelligence — Earning → Loans → Allocation → Spend) Implemented — Ready for Phase 8 (Public Employee & Workforce Strength Data)
 
 ## 1. Phase Roadmap Overview
 
@@ -16,7 +16,10 @@
 | **Phase 3** | Interactive Next.js 15 Frontend (Widescreen Dashboard, 36-State Log-Scaled India Map, Tender/Project/Directory Explorers, Diff Viewer) | **Completed** | `tsc --noEmit` + `next build` (8/8 static routes, 0 errors); live UI verified against FastAPI v1 | 
 | **Phase 4** | v1.0 MVP Production Hardening (Dockerfiles, `docker-compose.prod.yml`, GitHub Actions CI, API rate-limiting, `/ready` probe, DB backups) | **Completed** | **32/32** pytest (`0.64s`), `make web-build` clean, `make prod-build` (2/2 images built) | 
 | **Phase 5** | Intelligence Layer, Hybrid Semantic Search, Citation-Enforced Q&A, Smart Watchlists & Alerts, Sector/State Analytics, Issue Reporting & In-App CSV/PDF Viewer | **Completed** | **43/43** pytest (`1.26s`); migration `0003` applied; **221** `search_chunks` indexed (`make phase5`); **10/10** Next.js static routes (`make web-build`); live CSV/PDF modal verified | 
-| **Phase 6** | v2.0 Full Platform & Open Ecosystem (Connector SDK, Wave 4 Multi-State + Corrigenda, Scoped API Keys, CSV/GeoJSON Exports, HMAC Webhooks, Tiered Scheduler & EN/Hindi UI) | **Completed** | Migration `0004` added; 9/9 Phase 6 unit tests passing; `/developer` portal & `EN | हिं` switcher added | 
+| **Phase 6** | v2.0 Full Platform & Open Ecosystem (Connector SDK, Wave 4 Multi-State + Corrigenda, Scoped API Keys, CSV/GeoJSON Exports, HMAC Webhooks, Tiered Scheduler & EN/Hindi UI) | **Completed** | **53/53** pytest (`1.55s`); **11/11** Next.js routes; live `/api/v1/developer/*` & Wave 4 corrigenda verified |
+| **Phase 7** | Public Money Flow Intelligence (Union Budget Earning → Loans → Allocation → Spend, Quarterly CGA Burn, RBI/Multilateral Debt, DBT/PFMS Tranches & `/money-flow` UI) | **Completed** | Migration `0005` added; Wave 5 SDK connector (`FY2024-25`–`FY2026-27`); `/api/v1/finance/*`, Q&A indexing & `/money-flow` UI |
+| **Phase 7.2** | Deep 10-Year Money Flow (`FY17–FY27`), 3-Tier Major Head Drill-Down, Interactive Multi-Year Comparator & 28-State FC Devolution | Implemented (`0006_phase7_deep_money_flow`) |
+| **Phase 8** | DPDP-Compliant Public Employee & Workforce Strength Intelligence (Sanctioned vs. Filled Strength, Pay/Pension Flow Links, Civil Lists) | **Next** | — | 
 
 ## 2. Completed Work Breakdown
 

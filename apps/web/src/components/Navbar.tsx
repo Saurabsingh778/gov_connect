@@ -10,6 +10,7 @@ import {
   Code2,
   FileText,
   FolderKanban,
+  IndianRupee,
   Languages,
   Landmark,
   Map as MapIcon,
@@ -20,6 +21,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 const NAV_ITEMS = [
   { href: "/", labelKey: "navDashboard", icon: MapIcon },
+  { href: "/money-flow", labelKey: "navMoneyFlow", icon: IndianRupee },
   { href: "/intelligence", labelKey: "navIntelligence", icon: Sparkles },
   { href: "/watchlists", labelKey: "navWatchlists", icon: Bell },
   { href: "/tenders", labelKey: "navTenders", icon: FileText },

@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate revision api web web-install web-build prod-build prod-up prod-down backup-db test lint seed wave1 wave2 wave3 phase2 wave4 phase5 sdk-list scheduler-once ingest-all db-doc
+.PHONY: up down logs migrate revision api web web-install web-build prod-build prod-up prod-down backup-db test lint seed wave1 wave2 wave3 phase2 wave4 wave5 phase5 sdk-list scheduler-once ingest-all db-doc
 
 up:
 	docker compose up -d
@@ -77,3 +77,6 @@ sdk-list:
 
 scheduler-once:
 	PYTHONPATH=.:apps/api python -m services.scheduler.worker --tier TIER_1_HOURLY --once
+
+wave5:
+	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline wave5
