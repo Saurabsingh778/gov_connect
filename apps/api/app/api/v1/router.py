@@ -20,6 +20,11 @@ from app.db.models import (
     DisbursementTranche,
     StateFiscalTransfer,
     FiscalFlow,
+    PayPensionOutflow,
+    PublicPostingCircular,
+    ScrapedSignal,
+    ScraperRun,
+    WorkforceStrength,
     PublicDebtInstrument,
     PipelineRun,
     WebhookDelivery,
@@ -61,12 +66,16 @@ from app.api.v1.documents import documents_router
 from app.api.v1.developer import developer_router
 from app.api.v1.finance import finance_router
 from app.api.v1.intelligence import intelligence_router
+from app.api.v1.scrapers import scrapers_router
+from app.api.v1.workforce import workforce_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(intelligence_router)
 api_v1_router.include_router(documents_router)
 api_v1_router.include_router(developer_router)
 api_v1_router.include_router(finance_router)
+api_v1_router.include_router(workforce_router)
+api_v1_router.include_router(scrapers_router)
 
 
 @api_v1_router.get("/tenders", response_model=PaginatedResponse[TenderOut], tags=["tenders"])
@@ -529,6 +538,12 @@ async def get_system_sources(db: AsyncSession = Depends(get_db)) -> SystemSource
         ("fiscal_flows", FiscalFlow),
         ("public_debt_instruments", PublicDebtInstrument),
         ("disbursement_tranches", DisbursementTranche),
+        ("state_fiscal_transfers", StateFiscalTransfer),
+        ("workforce_strength", WorkforceStrength),
+        ("pay_pension_outflows", PayPensionOutflow),
+        ("public_posting_circulars", PublicPostingCircular),
+        ("scraped_signals", ScrapedSignal),
+        ("scraper_runs", ScraperRun),
     ):
         cnt = (await db.execute(select(func.count()).select_from(model))).scalar_one()
         table_counts[name] = int(cnt or 0)

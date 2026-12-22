@@ -67,6 +67,12 @@ class OfficialOut(BaseModel):
     jurisdiction: str | None = None
     sanctioned_strength: int | None = None
     filled_strength: int | None = None
+    cadre_service: str | None = None
+    batch_year: int | None = None
+    service_group: str | None = None
+    posting_type: str | None = None
+    office_landline: str | None = None
+    ministry_or_state: str | None = None
     source_doc_id: uuid.UUID
     as_of_date: date | None = None
 

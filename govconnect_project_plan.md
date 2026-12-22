@@ -49,6 +49,11 @@ All portal-specific formats normalize into a unified schema so the frontend and 
 | `fiscal_flows` | `flow_id`, `fiscal_year`, `period`, `estimate_type`, `flow_stage`, `category`, `sub_category`, `method`, `state`, `department_id`, `amount_inr`, `share_pct`, `source_doc_id` | Tracks end-to-end public money flow (Earning -> Borrowing -> Allocation -> Expenditure) with When/Where/How dimensions |
 | `public_debt_instruments` | `instrument_id`, `fiscal_year`, `lender_or_market`, `instrument_type`, `principal_inr`, `interest_rate_pct`, `maturity_year`, `linked_project_id`, `source_doc_id` | Tracks domestic market loans (G-Secs, T-Bills, NSSF) and external multilateral sovereign loans |
 | `disbursement_tranches, `state_fiscal_transfers` (28-State 10-year 14th/15th/16th FC devolution & capex loans)` | `tranche_id`, `fiscal_year`, `scheme_or_program`, `disbursement_method`, `state`, `sanctioned_inr`, `released_inr`, `utilized_inr`, `release_quarter`, `source_doc_id` | Tracks how and when sanctioned funds are released and utilized across DBT/PFMS, SNA, devolution, and procurement |
+| `workforce_strength` | `strength_id`, `fiscal_year`, `entity_level`, `ministry_or_state`, `employee_group`, `sanctioned_posts`, `filled_posts`, `vacant_posts`, `vacancy_rate_pct`, `estimated_annual_pay_inr` | Tracks DPDP-compliant sanctioned vs. filled vs. vacant public establishment strength across Central Ministries, States & Group A/B/C |
+| `pay_pension_outflows` | `outflow_id`, `fiscal_year`, `category`, `amount_inr`, `share_of_rev_exp_pct`, `linked_fiscal_flow_id` | Links annual Pay & Pension expenditure directly to Phase 7 `fiscal_flows` revenue expenditure |
+| `public_posting_circulars` | `circular_id`, `order_ref_no`, `title`, `cadre_or_service`, `officer_name`, `from_designation`, `to_designation`, `order_date`, `source_url` | DPDP-scrubbed public gazette/ACC transfer circulars and PSU board disclosures linked into `entity_links` |
+| `scraped_signals` | `signal_id`, `scraper_code`, `signal_type`, `external_id`, `title`, `summary`, `ministry_or_agency`, `state`, `amount_inr`, `severity_or_tag`, `content_hash`, `raw_metadata_json` | Deduplicated live civic intelligence signals across 7 portals with bilingual HI↔EN translations & `entity_links` |
+| `scraper_runs` | `run_id`, `scraper_code`, `mode`, `status`, `http_status`, `items_fetched`, `items_new`, `items_updated`, `entity_links_created`, `duration_ms` | Live telemetry and health audit log for every manual or scheduled scraper execution |
 
 ---
 
@@ -180,14 +185,42 @@ All portal-specific formats normalize into a unified schema so the frontend and 
 
 - [x] **Phase 7.2 Deep Ledger Upgrade:** 10-year series (`FY2017-18`–`FY2026-27`), 3-tier `Pool → Ministry/Demand for Grant → Major Head Code` accounting hierarchy with BE/RE/Actual slippage (`0006_phase7_deep_money_flow`), 28-State 14th→15th→16th FC devolution comparisons, interactive SVG Sankey flow graph, and side-by-side multi-year flow comparator (`/api/v1/finance/history`, `/drilldown`, `/compare`, `/states`).
 
-### Phase 8: DPDP-Compliant Public Employee & Workforce Intelligence (Weeks 29–32)
+### Phase 8: DPDP-Compliant Public Employee & Workforce Intelligence (Weeks 29–32) — Completed
 **Objective:** Expand public accountability into government workforce capacity and establishment expenditure while strictly upholding India's DPDP Act, 2023 (zero private PII).
 
-- [ ] **Sanctioned vs. Filled vs. Vacant Strength Analytics:** Ingest Department of Expenditure Pay Research Unit (PRU) and Union Budget *Statement of Strength of Establishment* datasets across Central Ministries, States, and Group A/B/C cadres.
-- [ ] **Pay, Allowances & Pension Flow Cross-Links:** Link establishment strength directly to Phase 7 `fiscal_flows` (salary & pension share of revenue expenditure, including SPARSH defence pensions).
-- [ ] **Public Civil Lists & Transfer/Posting Tracker:** Track publicly gazetted senior appointments, nodal officers, and PSU board disclosures with versioned posting history and automated PII scrubbing.
+- [x] **Sanctioned vs. Filled vs. Vacant Strength Analytics (`0007_phase8_public_workforce`):** Ingested Department of Expenditure Pay Research Unit (PRU) and Union Budget *Statement of Strength of Establishment* datasets across Central Ministries, States, and Group A/B/C cadres (`FY2022-23`–`FY2026-27`).
+- [x] **Pay, Allowances & Pension Flow Cross-Links:** Linked establishment strength and 10-year Pay & Pension outflows directly to Phase 7 `fiscal_flows` revenue expenditure.
+- [x] **Public Civil Lists & Transfer/Posting Tracker:** Built DPDP-scrubbed senior civil lists, PSU board disclosures, `/api/v1/workforce/*` APIs, and the 4-tab `/workforce` explorer with multi-year comparator.
 
 **Exit Criteria:** Interactive Workforce & Establishment Strength explorer live with zero DPDP PII leakage and direct links to ministry budgets.
+
+---
+
+### Phase 9 & 9.2: Autonomous 7-Portal Live Civic Scrapers & Bidirectional HI ↔ EN Translation (Weeks 33–36) — Completed
+**Objective:** Differentiate GovConnect with an autonomous, polite, DPDP-safe live scraper fleet that pulls real-time signals across India's executive, monetary, audit, procurement, legislative, and judicial portals with built-in Hindi ↔ English translation.
+
+- [x] **Universal Live Scraper Engine (`0008_phase9_live_scrapers`, `services/scrapers/engine.py`):** Polite HTTP/RSS fetcher with `robots.txt` compliance, `.gov.in`/`.nic.in` intermediate SSL CA fallback, Indian `₹ Crore / Lakh` extraction, state geo-tagging, DPDP PII scrubbing, SHA-256 deduplication, and automatic `entity_links` wiring.
+- [x] **7-Portal Live Fleet (`services/scrapers/portals.py`, `make wave7`):**
+  1. PIB Press Releases & Cabinet Decisions (`LIVE_RSS`)
+  2. RBI Sovereign Debt & Monetary Policy (`LIVE_RSS`)
+  3. CAG Performance & Compliance Audits (`LIVE_HTTP`)
+  4. DoPT Civil List & PESB PSU Board Postings (`LIVE_HTTP`)
+  5. CPPP & GeM Public Procurement Tenders (`LIVE_HTTP`)
+  6. PRS Legislative Research & Parliament Bills (`LIVE_HTTP`)
+  7. Official Gazette & Supreme Court Notifications (`LIVE_HTTP` / `FALLBACK_CACHE`)
+- [x] **Bidirectional Hindi ↔ English Translation (`services/scrapers/translator.py`):** Auto-detects Devanagari vs. Latin script, translates Hindi notices to English on ingest, caches live translations in Postgres via `/api/v1/scrapers/translate` and `/api/v1/scrapers/translate-batch`, and provides an offline Indian civic glossary fallback.
+- [x] **Mission Control UI (`/scrapers`):** 7-portal status grid, one-click **Run Live** triggers, **Feed: English | हिन्दी | Original** switcher synced with global `EN | हिं` toggle, per-card live translation buttons, bilingual CSV export, and Run Telemetry ledger.
+
+**Exit Criteria:** Live scraper fleet wired into `TIER_1_HOURLY` scheduler and Phase 5 Q&A search index with 73/73 passing unit tests, 0 Ruff lint errors, and clean Next.js 15 production build.
+
+---
+
+### Phase 10: Real-Time Watchlist Alerting & Anomaly Intelligence (Planned)
+**Objective:** Turn live scraped civic signals into proactive citizen, researcher, and contractor alerts.
+
+- [ ] **Watchlist-to-Scraper Trigger Pipeline:** Evaluate active Phase 5 Watchlists automatically after every `wave7` scrape and dispatch HMAC-signed webhook/email notifications for matching PIB, CAG, RBI, PESB, CPPP/GeM, PRS, or Gazette signals.
+- [ ] **7/7 Live Portal Parity:** Tune `gazette_sc_notices` endpoints to achieve 100% live HTTP/RSS parity across all 7 portals.
+- [ ] **Production Always-On Scheduler:** Deploy `docker-compose.prod.yml` with continuous hourly `TIER_1_HOURLY` scraping and automated monitoring.
 
 ---
 

@@ -151,7 +151,7 @@ class TestPhase6WebhooksAndScheduler(unittest.TestCase):
             self.assertFalse(ok, f"Expected {blocked} to be blocked")
 
     def test_tiered_scheduler_plans_and_dry_run(self) -> None:
-        self.assertEqual(get_tier_steps("TIER_1_HOURLY"), ["wave4", "phase2", "phase5"])
+        self.assertEqual(get_tier_steps("TIER_1_HOURLY"), ["wave4", "wave7", "phase2", "phase5"])
         self.assertIn("wave1", get_tier_steps("TIER_3_WEEKLY"))
         dry = run_tiered_cycle("TIER_2_DAILY", dry_run=True)
         self.assertEqual(dry["status"], "DRY_RUN")

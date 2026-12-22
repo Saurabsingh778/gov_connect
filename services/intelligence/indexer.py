@@ -11,7 +11,18 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.db.models import Department, FiscalFlow, OfficialDirectory, Project, SearchChunk, Tender
+from app.db.models import (
+    Department,
+    FiscalFlow,
+    OfficialDirectory,
+    PayPensionOutflow,
+    Project,
+    PublicPostingCircular,
+    ScrapedSignal,
+    SearchChunk,
+    Tender,
+    WorkforceStrength,
+)
 from services.intelligence.embeddings import embed_text
 
 
@@ -61,7 +72,16 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
         d.department_id: d.name for d in session.execute(select(Department)).scalars().all()
     }
 
-    counts = {"tenders_indexed": 0, "projects_indexed": 0, "officials_indexed": 0, "fiscal_flows_indexed": 0}
+    counts = {
+        "tenders_indexed": 0,
+        "projects_indexed": 0,
+        "officials_indexed": 0,
+        "fiscal_flows_indexed": 0,
+        "workforce_indexed": 0,
+        "pay_pension_indexed": 0,
+        "circulars_indexed": 0,
+        "signals_indexed": 0,
+    }
 
     for t in session.execute(select(Tender)).scalars().all():
         dept = dept_by_id.get(t.department_id, "") if t.department_id else ""
@@ -183,6 +203,105 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
             },
         )
         counts["fiscal_flows_indexed"] += 1
+
+
+    for w in session.execute(
+        select(WorkforceStrength).where(WorkforceStrength.fiscal_year == "FY2026-27")
+    ).scalars().all():
+        title = f"{w.fiscal_year} Workforce ({w.service_group}): {w.ministry_or_state} — {w.department_name}"
+        content = (
+            f"{w.fiscal_year} {w.entity_level} {w.ministry_or_state} {w.department_name} {w.service_group} "
+            f"Sanctioned {w.sanctioned_strength:,} Filled {w.filled_strength:,} Vacant {w.vacant_strength:,} "
+            f"Vacancy Rate {w.vacancy_rate_pct}% {w.notes or ''}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="WORKFORCE",
+            entity_id=w.strength_id,
+            title=title,
+            content=content,
+            metadata={
+                "fiscal_year": w.fiscal_year,
+                "entity_level": w.entity_level,
+                "ministry_or_state": w.ministry_or_state,
+                "service_group": w.service_group,
+                "vacancy_rate_pct": w.vacancy_rate_pct,
+            },
+        )
+        counts["workforce_indexed"] += 1
+
+    for pp in session.execute(select(PayPensionOutflow)).scalars().all():
+        cr_val = pp.amount_inr / 10000000
+        title = f"{pp.fiscal_year} {pp.component_type}: {pp.ministry_or_head}"
+        content = (
+            f"{pp.fiscal_year} {pp.component_type} {pp.ministry_or_head} Major Head {pp.major_head_code or ''} "
+            f"INR {cr_val:,.0f} Crore {pp.share_of_rev_exp_pct}% of Union Revenue Expenditure {pp.notes or ''}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="PAY_PENSION",
+            entity_id=pp.outflow_id,
+            title=title,
+            content=content,
+            metadata={
+                "fiscal_year": pp.fiscal_year,
+                "component_type": pp.component_type,
+                "linked_flow_code": pp.linked_flow_code,
+                "share_of_rev_exp_pct": pp.share_of_rev_exp_pct,
+            },
+        )
+        counts["pay_pension_indexed"] += 1
+
+    for c in session.execute(select(PublicPostingCircular)).scalars().all():
+        title = f"{c.order_ref_no} ({c.cadre_service} {c.circular_type}): {c.title}"
+        content = (
+            f"{c.order_ref_no} {c.cadre_service} {c.officer_name} from {c.from_designation or ''} "
+            f"to {c.to_designation} {c.to_department} {c.ministry_or_state} effective {c.effective_date}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="POSTING_CIRCULAR",
+            entity_id=c.circular_id,
+            title=title,
+            content=content,
+            metadata={
+                "order_ref_no": c.order_ref_no,
+                "cadre_service": c.cadre_service,
+                "circular_type": c.circular_type,
+                "ministry_or_state": c.ministry_or_state,
+            },
+        )
+        counts["circulars_indexed"] += 1
+
+    for s in session.execute(select(ScrapedSignal)).scalars().all():
+        title = f"[{s.severity_or_tag}] {s.title}"
+        content = " ".join(
+            part
+            for part in (
+                s.scraper_code,
+                s.signal_type,
+                s.ministry_or_agency or "",
+                s.state or "",
+                f"INR {s.amount_inr}" if s.amount_inr is not None else "",
+                s.summary or "",
+            )
+            if part
+        )
+        _upsert_chunk(
+            session,
+            entity_type="SCRAPED_SIGNAL",
+            entity_id=s.signal_id,
+            title=title,
+            content=content,
+            metadata={
+                "scraper_code": s.scraper_code,
+                "signal_type": s.signal_type,
+                "severity": s.severity_or_tag,
+                "state": s.state,
+                "source_url": s.source_url,
+            },
+        )
+        counts["signals_indexed"] += 1
 
     session.commit()
     return counts

@@ -278,7 +278,7 @@ async def get_money_flow_drilldown(
         )
 
     roots: list[DrilldownNodeOut] = []
-    for code, node in nodes_by_code.items():
+    for _code, node in nodes_by_code.items():
         if node.parent_flow_code and node.parent_flow_code in nodes_by_code:
             nodes_by_code[node.parent_flow_code].children.append(node)
         elif node.depth_level == 1:

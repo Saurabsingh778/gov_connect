@@ -22,9 +22,9 @@ from typing import Any
 logger = logging.getLogger("govconnect.scheduler")
 
 TIER_JOB_PLANS: dict[str, list[str]] = {
-    "TIER_1_HOURLY": ["wave4", "phase2", "phase5"],
-    "TIER_2_DAILY": ["wave2", "wave3", "wave4", "phase2", "phase5"],
-    "TIER_3_WEEKLY": ["seed", "wave1", "wave2", "wave3", "wave4", "phase2", "phase5"],
+    "TIER_1_HOURLY": ["wave4", "wave7", "phase2", "phase5"],
+    "TIER_2_DAILY": ["wave2", "wave3", "wave4", "wave5", "wave6", "phase2", "phase5"],
+    "TIER_3_WEEKLY": ["seed", "wave1", "wave2", "wave3", "wave4", "wave5", "wave6", "phase2", "phase5"],
 }
 
 
@@ -39,7 +39,7 @@ def get_tier_steps(tier: str) -> list[str]:
 def _execute_step(step: str) -> dict[str, Any]:
     """Invoke a single pipeline step lazily so unit tests can import without DB deps."""
     from services.connectors.db_utils import SessionLocal
-    from services.connectors.run_pipeline import cmd_seed_sources, cmd_wave1, cmd_wave2, cmd_wave3
+    from services.connectors.run_pipeline import cmd_seed_sources, cmd_wave1, cmd_wave2, cmd_wave3, cmd_wave5, cmd_wave6, cmd_wave7
     from services.connectors.wave4.state_ocds_connector import ingest_multistate_tenders
     from services.diff_engine import run_phase2 as phase2_mod
     from services.intelligence import run_phase5 as phase5_mod
@@ -59,6 +59,15 @@ def _execute_step(step: str) -> dict[str, Any]:
     if step == "wave4":
         with SessionLocal() as session:
             return ingest_multistate_tenders(session)
+    if step == "wave5":
+        cmd_wave5()
+        return {"step": "wave5", "ok": True}
+    if step == "wave6":
+        cmd_wave6()
+        return {"step": "wave6", "ok": True}
+    if step == "wave7":
+        cmd_wave7()
+        return {"step": "wave7", "ok": True}
     if step == "phase2":
         phase2_mod.main()
         return {"step": "phase2", "ok": True}

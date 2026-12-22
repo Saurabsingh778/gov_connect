@@ -1,0 +1,105 @@
+{
+  "scraper_code": "cppp_gem_tenders",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "TND-e5519754442d6fa4",
+      "title": "Business Opportunities",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): Business Opportunities",
+      "source_url": "https://gem.gov.in/business-opportunities",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.408685+00:00"
+    },
+    {
+      "external_id": "TND-23dcc2e756b80add",
+      "title": "Alcohol Based Hand Sanitizer",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): Alcohol Based Hand Sanitizer",
+      "source_url": "https://mkp.gem.gov.in/drugs-and-pharmaceutical-products-anti-infective-drugsold-antiseptics-alcohol-based-hand-rub-hand-sanitizer/search",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.408948+00:00"
+    },
+    {
+      "external_id": "TND-7aa8ac57c0e99fec",
+      "title": "Custom Bid for Services",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): Custom Bid for Services",
+      "source_url": "https://mkp.gem.gov.in/services#!/browse/services_home_cust/open",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.409066+00:00"
+    },
+    {
+      "external_id": "TND-0d8152a1d6781742",
+      "title": "Event or Seminar or Workshop or Exhibition or Expo Management Service",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): Event or Seminar or Workshop or Exhibition or Expo Management Service",
+      "source_url": "https://mkp.gem.gov.in/services#!/browse/services_home_ev80610203_even/open",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.409169+00:00"
+    },
+    {
+      "external_id": "TND-bb7784c7a17ec497",
+      "title": "Annual Maintenance Service - Desktops, Laptops and Peripherals",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): Annual Maintenance Service - Desktops, Laptops and Peripherals",
+      "source_url": "https://mkp.gem.gov.in/services#!/browse/services_home_an53158604_an00015311/open",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.409213+00:00"
+    },
+    {
+      "external_id": "TND-f6cd32bec9fca778",
+      "title": "Repair, Maintenance, and Installation of Plant/ Systems/Equipments (Version 2)",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): Repair, Maintenance, and Installation of Plant/ Systems/Equipments (Version 2)",
+      "source_url": "https://mkp.gem.gov.in/services#!/browse/services_home_repa_re22373363/open",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.409240+00:00"
+    },
+    {
+      "external_id": "TND-3b6d616a0ea9254e",
+      "title": "CSR Project Monitoring, Evaluation and Impact Assessment Service",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): CSR Project Monitoring, Evaluation and Impact Assessment Service",
+      "source_url": "https://mkp.gem.gov.in/services#!/browse/services_home_ma32785043_csrp/open",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.409296+00:00"
+    },
+    {
+      "external_id": "TND-0994d2f5291d50c7",
+      "title": "Operation and Maintenance of High Value Medical Equipment Revenue Share Basis",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): Operation and Maintenance of High Value Medical Equipment Revenue Share Basis",
+      "source_url": "https://mkp.gem.gov.in/services#!/browse/services_home_op51535761/open",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.409338+00:00"
+    },
+    {
+      "external_id": "TND-b7de7c35f65c4154",
+      "title": "Newspaper & Magazine Supply Service (Version 2)",
+      "summary": "Live public procurement notice from Government e-Marketplace (GeM): Newspaper & Magazine Supply Service (Version 2)",
+      "source_url": "https://mkp.gem.gov.in/services#!/browse/services_home_ne58280502/open",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "TENDER_NOTICE",
+      "published_at": "2026-12-22T02:51:11.409373+00:00"
+    }
+  ]
+}

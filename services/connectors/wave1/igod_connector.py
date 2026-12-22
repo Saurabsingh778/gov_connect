@@ -17,7 +17,6 @@ from app.db.models import Department
 from services.connectors.db_utils import get_or_create_source, record_raw_document
 from services.connectors.storage import archive_raw_bytes
 from services.doc_intel.pii_scrubber import scrub_text
-import ssl
 
 IGOD_MINISTRIES_URL = "https://igod.gov.in/ug/E002/organizations"
 IGOD_STATES_URL = "https://igod.gov.in/sg/states"

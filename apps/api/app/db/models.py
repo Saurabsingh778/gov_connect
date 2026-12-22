@@ -160,6 +160,12 @@ class OfficialDirectory(Base):
     jurisdiction: Mapped[str | None] = mapped_column(String(200), nullable=True)
     sanctioned_strength: Mapped[int | None] = mapped_column(Integer, nullable=True)
     filled_strength: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cadre_service: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    batch_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    service_group: Mapped[str | None] = mapped_column(String(16), nullable=True, index=True)
+    posting_type: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    office_landline: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    ministry_or_state: Mapped[str | None] = mapped_column(String(180), nullable=True, index=True)
     source_doc_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=False)
     as_of_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
@@ -439,3 +445,142 @@ class StateFiscalTransfer(Base):
     __table_args__ = (
         UniqueConstraint("fiscal_year", "state", name="uq_state_fiscal_transfer_fy_state"),
     )
+
+
+class WorkforceStrength(Base):
+    """Phase 8 Sanctioned vs. Filled vs. Vacant Strength by Ministry/Department/State & Group (DoE PRU & Union Budget)."""
+
+    __tablename__ = "workforce_strength"
+
+    strength_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    fiscal_year: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    entity_level: Mapped[str] = mapped_column(String(24), nullable=False, index=True)  # CENTRAL_MINISTRY, STATE_CADRE, PSU_CPSE
+    ministry_or_state: Mapped[str] = mapped_column(String(180), nullable=False, index=True)
+    department_name: Mapped[str] = mapped_column(String(220), nullable=False)
+    demand_no: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    service_group: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # GROUP_A, GROUP_B, GROUP_C, TOTAL
+    sanctioned_strength: Mapped[int] = mapped_column(Integer, nullable=False)
+    filled_strength: Mapped[int] = mapped_column(Integer, nullable=False)
+    vacant_strength: Mapped[int] = mapped_column(Integer, nullable=False)
+    vacancy_rate_pct: Mapped[float] = mapped_column(Float, nullable=False)
+    pay_and_allowances_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    as_of_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "fiscal_year",
+            "entity_level",
+            "ministry_or_state",
+            "department_name",
+            "service_group",
+            name="uq_workforce_strength_key",
+        ),
+    )
+
+
+class PayPensionOutflow(Base):
+    """Phase 8 Pay & Pension Outflow Ledger directly linked to Phase 7 fiscal_flows."""
+
+    __tablename__ = "pay_pension_outflows"
+
+    outflow_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    fiscal_year: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    component_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    ministry_or_head: Mapped[str] = mapped_column(String(180), nullable=False)
+    major_head_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    linked_flow_code: Mapped[str | None] = mapped_column(String(96), nullable=True, index=True)
+    amount_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    revenue_expenditure_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False)
+    share_of_rev_exp_pct: Mapped[float] = mapped_column(Float, nullable=False)
+    headcount_covered: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    per_capita_annual_inr: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    estimate_type: Mapped[str] = mapped_column(String(24), nullable=False, default="BUDGET_ESTIMATE")
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "fiscal_year",
+            "component_type",
+            "ministry_or_head",
+            name="uq_pay_pension_outflow_key",
+        ),
+    )
+
+
+class PublicPostingCircular(Base):
+    """Phase 8 DPDP-compliant Public Transfer/Posting Circulars & PSU Board Disclosures linked into entity_links."""
+
+    __tablename__ = "public_posting_circulars"
+
+    circular_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    order_ref_no: Mapped[str] = mapped_column(String(120), unique=True, nullable=False, index=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    circular_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    cadre_service: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    officer_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    batch_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    from_designation: Mapped[str | None] = mapped_column(String(220), nullable=True)
+    from_department: Mapped[str | None] = mapped_column(String(220), nullable=True)
+    to_designation: Mapped[str] = mapped_column(String(220), nullable=False)
+    to_department: Mapped[str] = mapped_column(String(220), nullable=False)
+    ministry_or_state: Mapped[str] = mapped_column(String(180), nullable=False, index=True)
+    effective_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    official_record_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("official_directory.record_id"), nullable=True)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ScrapedSignal(Base):
+    """Phase 9 live civic intelligence signal scraped from official Indian government portals (PIB, RBI, CAG, DoPT/PESB)."""
+
+    __tablename__ = "scraped_signals"
+
+    signal_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    scraper_code: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    signal_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    external_id: Mapped[str] = mapped_column(String(160), nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ministry_or_agency: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    amount_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    severity_or_tag: Mapped[str] = mapped_column(String(32), nullable=False, default="ROUTINE", index=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    raw_metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True)
+    scraped_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("scraper_code", "external_id", name="uq_scraped_signals_scraper_ext"),
+    )
+
+
+class ScraperRun(Base):
+    """Phase 9 Mission Control execution ledger for live & scheduled civic scrapers."""
+
+    __tablename__ = "scraper_runs"
+
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    scraper_code: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    mode: Mapped[str] = mapped_column(String(24), nullable=False, default="LIVE_HTTP")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="SUCCESS", index=True)
+    http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    items_fetched: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    items_new: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    items_updated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    entity_links_created: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

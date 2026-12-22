@@ -16,6 +16,8 @@ from services.connectors.sdk import registry
 from services.connectors.wave3.projects_connector import ingest_live_india_public_projects, ingest_projects_file
 from services.connectors.wave4.state_ocds_connector import ingest_multistate_tenders
 from services.connectors.wave5.money_flow_connector import ingest_money_flow
+from services.connectors.wave6.workforce_connector import ingest_public_workforce
+from services.scrapers.portals import run_live_scraper
 from services.doc_intel.pdf_extractor import extract_pdf_file
 from services.doc_intel.tender_parser import extract_tender_fields
 
@@ -99,6 +101,18 @@ def cmd_wave5(feed_file: str | None = None) -> None:
         print(f"[wave5:money_flow] {stats}")
 
 
+def cmd_wave6(feed_file: str | None = None) -> None:
+    with SessionLocal() as session:
+        stats = ingest_public_workforce(session, feed_path=Path(feed_file) if feed_file else None)
+        print(f"[wave6:workforce] {stats}")
+
+
+def cmd_wave7(scraper: str = "all", max_items: int = 20) -> None:
+    with SessionLocal() as session:
+        results = run_live_scraper(session, scraper_code=scraper, max_items=max_items)
+        print(f"[wave7:live_scrapers] {json.dumps(results, indent=2)}")
+
+
 def cmd_sdk_list() -> None:
     manifests = [m.to_dict() for m in registry.list_manifests()]
     print(json.dumps(manifests, indent=2))
@@ -173,6 +187,13 @@ def main() -> None:
     p_w5 = sub.add_parser("wave5", help="Run Wave 5: Union Budget, CGA & RBI Public Money Flow")
     p_w5.add_argument("--feed-file", type=str, default=None, help="Optional local money-flow JSON file")
 
+    p_w6 = sub.add_parser("wave6", help="Run Wave 6: Phase 8 DPDP-Compliant Public Workforce & Employee Intelligence")
+    p_w6.add_argument("--feed-file", type=str, default=None, help="Optional local workforce JSON file")
+
+    p_w7 = sub.add_parser("wave7", help="Run Phase 9 Live Civic Scrapers (PIB, RBI, CAG, DoPT/PESB)")
+    p_w7.add_argument("--scraper", type=str, default="all", help="Scraper code or all")
+    p_w7.add_argument("--max-items", type=int, default=20, help="Max items per portal")
+
     sub.add_parser("sdk-list", help="List all registered Connector SDK plugins as JSON")
 
     p_all = sub.add_parser("all", help="Run seed-sources -> wave1 -> wave2 -> wave3 -> wave4")
@@ -203,6 +224,10 @@ def main() -> None:
         cmd_wave4(feed_file=args.feed_file)
     elif args.command == "wave5":
         cmd_wave5(feed_file=args.feed_file)
+    elif args.command == "wave6":
+        cmd_wave6(feed_file=args.feed_file)
+    elif args.command == "wave7":
+        cmd_wave7(scraper=args.scraper, max_items=args.max_items)
     elif args.command == "sdk-list":
         cmd_sdk_list()
     elif args.command == "all":
@@ -212,6 +237,8 @@ def main() -> None:
         cmd_wave3(max_tenders=args.max_tenders)
         cmd_wave4()
         cmd_wave5()
+        cmd_wave6()
+        cmd_wave7()
 
 
 if __name__ == "__main__":

@@ -1,210 +1,75 @@
 # GovConnect — Engineering Progress Tracker
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 **Repository:** `https://github.com/Saurabsingh778/gov_connect.git`
 
-**Current Milestone:** Phase 7 (Public Money Flow Intelligence — Earning → Loans → Allocation → Spend) Implemented — Ready for Phase 8 (Public Employee & Workforce Strength Data)
+**Current Milestone:** Phase 9.2 (7-Portal Live Autonomous Civic Scrapers + Bidirectional HI ↔ EN Translation) Completed & Verified Live
 
 ## 1. Phase Roadmap Overview
 
-| Phase | Scope | Status | Key Verification | 
-| ----- | ----- | ----- | ----- | 
-| **Phase 0** | Foundation, Docker stack (PostGIS + pgvector, Redis, MinIO), canonical schema, DPDP policy, golden fixtures | **Completed** | Alembic migrations applied; golden schema & PII tests passing | 
-| **Phase 1** | Core Ingestion (Waves 1–3) & Document Intelligence (PDF extraction, Indian date/currency parsing, DPDP scrubbing) | **Completed** | 17/17 unit tests; 803 rows ingested across 9 tables; idempotent re-runs | 
-| **Phase 2** | Corrigendum Matcher, Structured/Clause Diff Engine, Entity Graph (`entity_links`), FastAPI v1 & Redis Cache + State Backfill | **Completed** | 29/29 unit tests; 361 `entity_links` (35 project states backfilled across 18 states, 39 `project_geo_links`, 1 `tender_project_link`); live `/api/v1/*` verified | 
-| **Phase 3** | Interactive Next.js 15 Frontend (Widescreen Dashboard, 36-State Log-Scaled India Map, Tender/Project/Directory Explorers, Diff Viewer) | **Completed** | `tsc --noEmit` + `next build` (8/8 static routes, 0 errors); live UI verified against FastAPI v1 | 
-| **Phase 4** | v1.0 MVP Production Hardening (Dockerfiles, `docker-compose.prod.yml`, GitHub Actions CI, API rate-limiting, `/ready` probe, DB backups) | **Completed** | **32/32** pytest (`0.64s`), `make web-build` clean, `make prod-build` (2/2 images built) | 
-| **Phase 5** | Intelligence Layer, Hybrid Semantic Search, Citation-Enforced Q&A, Smart Watchlists & Alerts, Sector/State Analytics, Issue Reporting & In-App CSV/PDF Viewer | **Completed** | **43/43** pytest (`1.26s`); migration `0003` applied; **221** `search_chunks` indexed (`make phase5`); **10/10** Next.js static routes (`make web-build`); live CSV/PDF modal verified | 
-| **Phase 6** | v2.0 Full Platform & Open Ecosystem (Connector SDK, Wave 4 Multi-State + Corrigenda, Scoped API Keys, CSV/GeoJSON Exports, HMAC Webhooks, Tiered Scheduler & EN/Hindi UI) | **Completed** | **53/53** pytest (`1.55s`); **11/11** Next.js routes; live `/api/v1/developer/*` & Wave 4 corrigenda verified |
-| **Phase 7** | Public Money Flow Intelligence (Union Budget Earning → Loans → Allocation → Spend, Quarterly CGA Burn, RBI/Multilateral Debt, DBT/PFMS Tranches & `/money-flow` UI) | **Completed** | Migration `0005` added; Wave 5 SDK connector (`FY2024-25`–`FY2026-27`); `/api/v1/finance/*`, Q&A indexing & `/money-flow` UI |
-| **Phase 7.2** | Deep 10-Year Money Flow (`FY17–FY27`), 3-Tier Major Head Drill-Down, Interactive Multi-Year Comparator & 28-State FC Devolution | Implemented (`0006_phase7_deep_money_flow`) |
-| **Phase 8** | DPDP-Compliant Public Employee & Workforce Strength Intelligence (Sanctioned vs. Filled Strength, Pay/Pension Flow Links, Civil Lists) | **Next** | — | 
+| Phase | Scope | Status | Key Verification |
+| ----- | ----- | ----- | ----- |
+| **Phase 0** | Foundation, Docker stack (PostGIS + pgvector, Redis, MinIO), canonical schema, DPDP policy, golden fixtures | **Completed** | Alembic migrations applied; golden schema & PII tests passing |
+| **Phase 1** | Core Ingestion (Waves 1–3) & Document Intelligence (PDF extraction, Indian date/currency parsing, DPDP scrubbing) | **Completed** | 17/17 unit tests; 803 rows ingested across 9 tables; idempotent re-runs |
+| **Phase 2** | Corrigendum Matcher, Structured/Clause Diff Engine, Entity Graph (`entity_links`), FastAPI v1 & Redis Cache + State Backfill | **Completed** | 29/29 unit tests; 361 `entity_links` (35 project states backfilled across 18 states); live `/api/v1/*` verified |
+| **Phase 3** | Interactive Next.js 15 Frontend (Widescreen Dashboard, 36-State Log-Scaled India Map, Tender/Project/Directory Explorers, Diff Viewer) | **Completed** | `tsc --noEmit` + `next build` clean; live UI verified against FastAPI v1 |
+| **Phase 4** | v1.0 MVP Production Hardening (Dockerfiles, `docker-compose.prod.yml`, GitHub Actions CI, API rate-limiting, `/ready` probe, DB backups) | **Completed** | 32/32 pytest, `make web-build` clean, `make prod-build` (2/2 images built) |
+| **Phase 5** | Intelligence Layer, Hybrid Semantic Search, Citation-Enforced Q&A, Smart Watchlists & Alerts, Sector/State Analytics, Issue Reporting & In-App CSV/PDF Viewer | **Completed** | Migration `0003` applied; hybrid vector + GIN FTS Q&A & live CSV/PDF modal verified |
+| **Phase 6** | v2.0 Full Platform & Open Ecosystem (Connector SDK, Wave 4 Multi-State + Corrigenda, Scoped API Keys, CSV/GeoJSON Exports, HMAC Webhooks, Tiered Scheduler & EN/Hindi UI) | **Completed** | Migration `0004` applied; `/developer` portal, HMAC webhooks & Wave 4 corrigenda verified |
+| **Phase 7** | Public Money Flow Intelligence (Union Budget Earning → Loans → Allocation → Spend, Quarterly CGA Burn, RBI/Multilateral Debt, DBT/PFMS Tranches & `/money-flow` UI) | **Completed** | Migration `0005` applied; Wave 5 SDK connector (`FY2024-25`–`FY2026-27`), `/api/v1/finance/*` & `/money-flow` UI |
+| **Phase 7.2** | Deep 10-Year Money Flow (`FY17–FY27`), 3-Tier Major Head Drill-Down, SVG Sankey, Interactive Multi-Year Comparator & 28-State FC Devolution | **Completed** | Migration `0006_phase7_deep_money_flow` applied; 10-year 100-paise balance & 28-state FC tests passing |
+| **Phase 8** | DPDP-Compliant Public Employee & Workforce Strength Intelligence (Sanctioned vs. Filled Strength, Pay/Pension Flow Links, Civil Lists & Multi-Year Comparator) | **Completed** | Migration `0007_phase8_public_workforce` applied; Wave 6 SDK connector (`make wave6`), `/api/v1/workforce/*` & live `/workforce` UI verified |
+| **Phase 9** | Universal Live Civic Scraper Engine (PIB, RBI, CAG, DoPT/PESB), `scraped_signals` & `scraper_runs`, Auto-Linked `entity_links` & `/scrapers` Mission Control UI | **Completed** | Migration `0008_phase9_live_scrapers` applied; 4/4 live scrapers (`200 OK`), navbar spacing fix verified |
+| **Phase 9.2** | Expanded 7-Portal Live Scraper Fleet (+ CPPP/GeM Tenders, PRS Parliament Bills, Gazette/Supreme Court) & Bidirectional Hindi ↔ English Translation Engine | **Completed** | **73/73** pytest (`1.07s`), `make lint` (**0 errors**), `make web-build` (**14/14 routes**), **6/7** portals `LIVE_RSS`/`LIVE_HTTP` (**108 signals** indexed, **547 total** search chunks) |
 
 ## 2. Completed Work Breakdown
 
-### Phase 0: Foundation & Compliance
-
-* Monorepo layout (`apps/api`, `apps/web`, `services/connectors`, `services/doc_intel`, `services/diff_engine`, `services/intelligence`, `infra`, `docs`, `tests`).
-
-* Local stack via `docker-compose.yml`: PostgreSQL 16 (PostGIS + pgvector), Redis, MinIO (S3-compatible raw archive).
-
-* Canonical SQLAlchemy 2.0 + Alembic schema (`apps/api/app/db/models.py`).
-
-* DPDP Act 2023 compliance policy (`docs/DPDP_COMPLIANCE_POLICY.md`) and regex-based PII scrubber (`services/doc_intel/pii_scrubber.py`) blocking Aadhaar, PAN, personal mobile numbers, and non-official emails.
-
-### Phase 1: Data Acquisition & Document Intelligence
-
-* **Wave 1 (Geo & Org Spine):** LGD states (`36` rows) and IGOD central/state departments (`232` rows).
-
-* **Wave 2 (Open Datasets):** `data.gov.in` OGD paginated client (`200` rows) and OCDS normalization.
-
-* **Wave 3 (Tenders, Projects & Official Directory):**
-
-  * Polite HTTP client with retry/backoff and CAPTCHA detection (`services/connectors/http_client.py`).
-
-  * Dual-engine PDF text/table extractor (`pypdf` + `pdfplumber`) and Indian tender field parser (`services/doc_intel/pdf_extractor.py`, `tender_parser.py`).
-
-  * CPPP tender connector with graceful `DEGRADED_CAPTCHA` detection and CivicDataLab open procurement CSV fallback (`100` tenders, `100` `document_versions`).
-
-  * World Bank India Public Investment Projects API connector (`50` projects, total sanctioned budget `₹1,15,160.89 Cr` / `₹1.15T INR`).
-
-  * Cabinet Secretariat Union Council of Ministers PDF connector (`71` DPDP-compliant official directory records).
-
-* Automated live inventory generator (`make db-doc` → `docs/DATABASE_INVENTORY.md`).
-
-### Phase 2: Diff Engine, Entity Graph, FastAPI v1 & Geospatial Polish
-
-* **Corrigendum Matcher (`services/diff_engine/corrigendum_matcher.py`):** Matches amendment notices to parent tenders via exact `parent_ref_no`, normalized reference stems, and same-department fuzzy title similarity.
-
-* **Diff Calculator (`services/diff_engine/diff_calculator.py`):** Computes structured field deltas (deadline extensions in days, budget INR & `%` deltas, status transitions) and clause-level `ADDED` / `REMOVED` / `MODIFIED` diffs with human-readable highlights.
-
-* **Indian State Extractor & Entity Graph (`services/doc_intel/geo_extractor.py`, `services/diff_engine/entity_graph.py`, `run_phase2.py`):**
-
-  * Extracts canonical Indian States/UTs from project titles, implementing agencies, historical aliases, and major city hints.
-
-  * Backfilled **35/50** World Bank projects across **18 Indian states** (keeping 2 multi-state and 13 national programs under `"India"` while linking all matched states in `entity_links` for **39 `project_geo_links`** and **1 `tender_project_link`**).
-
-  * Fail-open Redis cache invalidation in `run_phase2.py` after graph updates.
-
-* **FastAPI v1 Backend (`apps/api/app/`):**
-
-  * Async SQLAlchemy session (`db/session.py`), fail-open Redis JSON cache (`core/cache.py`), Pydantic v2 schemas (`schemas/api.py`), and `api/v1/router.py` mounted at `/api/v1`:
-
-    * `GET /health` & `GET /ready`
-
-    * `GET /api/v1/tenders` & `GET /api/v1/tenders/{tender_id}`
-
-    * `GET /api/v1/projects` & `GET /api/v1/projects/{project_id}`
-
-    * `GET /api/v1/directory` & `GET /api/v1/departments`
-
-    * `GET /api/v1/geo/summary?level=state|district` (Redis-cached)
-
-    * `GET /api/v1/entities/{entity_id}/diffs`
-
-    * `GET /api/v1/system/sources` (Redis-cached)
-
-### Phase 3: Interactive Next.js 15 Frontend (`apps/web/`)
-
-* Next.js 15 App Router + React 18 + TypeScript + Tailwind CSS with widescreen `max-w-[1600px]` layout (`layout.tsx`, `Navbar.tsx`) and typed API client (`src/lib/types.ts`, `api.ts`, `format.ts`).
-
-* **India Geospatial Dashboard (`/`):** Live KPI cards, interactive 36-State/UT log-scaled choropleth tile map (`IndiaStateMap.tsx`), metric switcher (`All Records`, `Project Budget`, `Projects`, `Tenders`), National/Multi-State summary card, Top Active States leaderboard, and clickable Top Projects & Recent Tenders previews.
-
-* **Tender & Project Explorers (`/tenders`, `/projects`):** Faceted search/filter tables with URL query-param sync, pagination, and slide-over detail drawers (`TenderDetailDrawer.tsx`, `ProjectDetailDrawer.tsx`) featuring `EntityLinksCard` and `DiffTimelineViewer` (version history, red/green structured & clause diffs, extracted JSON provenance).
-
-* **Official Directory & Departments (`/directory`):** Tabbed explorer with DPDP Act 2023 compliance banner and jurisdiction/level filters.
-
-* **System Health & Transparency (`/system`):** Live portal health badges, polling cron schedules, Redis cache status, PostgreSQL table counts, and CAPTCHA/non-affiliation disclosure.
-
-### Phase 4: v1.0 MVP Production Hardening
-
-* **API Hardening (`apps/api/app/core/config.py`, `middleware.py`, `main.py`):**
-
-  * Environment-driven CORS (`ALLOWED_ORIGINS`), API bumped to `v1.0.0`.
-
-  * `ObservabilityMiddleware`: `X-Request-ID`, `X-Process-Time-Ms`, security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), and structured JSON access logs.
-
-  * `RateLimitMiddleware`: Per-IP sliding-window rate limiter (`RATE_LIMIT_PER_MINUTE=120`) returning `429` with `Retry-After` and `X-RateLimit-*` headers.
-
-  * `GET /ready` readiness probe checking live PostgreSQL (`SELECT 1`) and Redis (`PING`).
-
-* **Containerization & Backups:**
-
-  * Non-root `apps/api/Dockerfile` (Python 3.11-slim) and multi-stage standalone `apps/web/Dockerfile` (Node 20-alpine, `output: "standalone"`), both with `HEALTHCHECK`.
-
-  * Unified 5-service `docker-compose.prod.yml` (`postgres`, `redis`, `s3`, `api`, `web`) + `.dockerignore`.
-
-  * Automated gzip PostgreSQL backup script with 7-day retention (`infra/scripts/backup_postgres.sh`, `make backup-db`).
-
-* **CI/CD (`.github/workflows/ci.yml`):** Automated Ruff lint, Pytest, `npm run typecheck`, `npm run build`, and Docker image build validation on pushes/PRs to `main`.
-
-### Phase 5: Intelligence Layer, Watchlists, Analytics & In-App Document Viewer
-
-* **Schema & Migration (`0003_phase5_intelligence`):** Added `search_chunks` (with PostgreSQL GIN `to_tsvector` full-text index), `watchlist_alerts` (deduplicated per `(watchlist_id, entity_type, entity_id)`), and `issue_reports`.
-
-* **Hybrid Semantic Search & Citation-Enforced Q&A (`services/intelligence/embeddings.py`, `rag_qa.py`, `indexer.py`, `run_phase5.py`):**
-
-  * Deterministic 256-dim L2-normalized semantic embeddings with Indian governance domain-concept synonym clusters + lexical overlap hybrid ranking (`0.55 * semantic + 0.45 * lexical`).
-
-  * Strictly citation-enforced Q&A (`[1]`, `[2]` mapped to verified PostgreSQL entities) that refuses to hallucinate below grounding threshold.
-
-  * `make phase5` idempotently indexed **221 records** (`100` tenders, `50` projects, `71` officials) into `search_chunks`.
-
-* **Smart Watchlists, Analytics & Issue Reporting (`apps/api/app/api/v1/intelligence.py`, `schemas/intelligence.py`):**
-
-  * `GET /api/v1/search/semantic` & `POST /api/v1/qa`
-
-  * `GET/POST/DELETE /api/v1/watchlists`, `POST /api/v1/watchlists/{id}/evaluate`, `GET /api/v1/watchlists/{id}/alerts`, `PATCH /api/v1/alerts/{id}/read` (with `PATCH` enabled in CORS)
-
-  * `GET /api/v1/analytics/overview` (Redis-cached sector/state budget & status aggregations)
-
-  * `GET/POST /api/v1/issues` (human-in-the-loop data/OCR issue reporting queue)
-
-* **In-App CSV & PDF Document Viewer (`services/intelligence/document_viewer.py`, `apps/api/app/api/v1/documents.py`, `DocumentViewerModal.tsx`):**
-
-  * `GET /api/v1/documents/{doc_id}/preview` & `GET /api/v1/documents/{doc_id}/raw` (local disk → MinIO/S3 → remote `source_url` fallback).
-
-  * Portal-rendered (`createPortal`) full-viewport viewer modal supporting searchable, paginated, row-highlighted CSV tables (auto-highlighting tender `official_ref_no` / project code), native inline PDF rendering + page-by-page extracted text search, and formatted JSON/text previews.
-
-* **Phase 5 Frontend Pages (`apps/web/`):** Added **Intelligence** (`/intelligence`), **Watchlists** (`/watchlists`), **View Document** button in `DiffTimelineViewer`, and inline **Flag an Issue** panel (`IssueReportPanel.tsx`) inside `TenderDetailDrawer` and `ProjectDetailDrawer`.
-
-* **Unit Tests:** Added `tests/unit/test_phase5_intelligence.py` (7 tests) and `tests/unit/test_document_viewer.py` (4 tests).
-
-
-### Phase 6: Final Production — v2.0 Full Platform & Open Ecosystem
-
-* **Schema & Migration (`0004_phase6_open_ecosystem`):** Added `api_keys` (SHA-256 hashed scoped developer keys), `webhook_deliveries` (HMAC-SHA256 outbound delivery audit ledger), and `pipeline_runs` (tiered scheduler execution ledger).
-* **Public Connector SDK & Wave 4 Multi-State Portals (`services/connectors/sdk.py`, `services/connectors/wave4/state_ocds_connector.py`):**
-  * Added `@register_connector`, `ConnectorManifest`, `ConnectorRegistry`, 95% schema-drift `validate_records_canary()`, and Indian state centroids (`STATE_CENTROIDS`).
-  * Added Wave 4 multi-state open procurement adapter covering Himachal Pradesh, Karnataka, Maharashtra, and Rajasthan with paired v1 → v2 corrigendum diffs (`make wave4`, `make sdk-list`).
-* **Public Developer API, Tiered Rate Limits & Open Exports (`apps/api/app/api/v1/developer.py`, `app/core/api_keys.py`, `app/core/middleware.py`):**
-  * Scoped API key lifecycle (`POST/GET/DELETE /api/v1/developer/keys`) + tiered `X-API-Key` rate-limiting (`600 req/min` vs `120 req/min` public IP).
-  * Bulk open exports in JSON, RFC 4180 CSV, and RFC 7946 GeoJSON (`/api/v1/exports/tenders`, `/api/v1/exports/projects`, `/api/v1/exports/directory`).
-  * Connector SDK catalog (`GET /api/v1/developer/connectors`) and scheduler ledger (`GET /api/v1/developer/pipeline-runs`).
-* **Outbound HMAC Webhooks & Tiered Scheduler (`services/intelligence/webhook_dispatcher.py`, `services/scheduler/worker.py`, `docker-compose.prod.yml`):**
-  * SSRF-guarded, HMAC-SHA256 signed webhook dispatcher (`POST /api/v1/watchlists/{id}/dispatch-webhook`, `GET /api/v1/watchlists/{id}/deliveries`).
-  * Tiered background scheduler (`TIER_1_HOURLY`, `TIER_2_DAILY`, `TIER_3_WEEKLY`) with `--once` / `--daemon` modes and a dedicated `worker` service in `docker-compose.prod.yml`.
-* **Bilingual EN/Hindi UI & Developer Portal (`apps/web/src/components/LanguageProvider.tsx`, `Navbar.tsx`, `layout.tsx`, `apps/web/src/app/developer/page.tsx`):**
-  * Added `EN | हिं` language toggle with `localStorage` persistence and `/developer` Open Data & API Key portal.
-* **Audit Fixes & Docs:** Fixed Phase 5 ORM attribute mismatches in `apps/api/app/api/v1/intelligence.py` (`SearchChunk.content`, `Watchlist.user_id`, `IssueReport.report_id`), fixed `.gitignore` (`!apps/web/src/lib/`), and added `docs/CONNECTOR_SDK.md` + `docs/SECURITY_AND_DR_RUNBOOK.md`.
-
-## 3. Verified Live Metrics (PostgreSQL, Pytest, Frontend & Docker)
-
-* **Backend Tests (`make test`):** **43 passed, 0 failed** (`1.26s` on Python 3.11.18 / pytest 9.2.0 / FastAPI 0.168.1).
-
-* **Frontend Build (`make web-build`):** `tsc --noEmit` passed; `next build` generated **10/10** static routes cleanly (`/`, `/intelligence`, `/watchlists`, `/tenders`, `/projects`, `/directory`, `/system`).
-
-* **Production Containers (`make prod-build`):** `gov_connect-api:latest` and `gov_connect-web:latest` built cleanly (**2/2**).
-
-| Table | Verified Rows | Notes | 
-| ----- | ----- | ----- | 
-| `sources` | 7 | 6 `ACTIVE`, 1 `DEGRADED_CAPTCHA` (`cppp_central_tenders_feed`) | 
-| `geo_regions` | 36 | LGD States & UTs | 
-| `departments` | 232 | 154 Central, 78 State | 
-| `raw_documents` | 7 | Archived raw payloads with SHA-256 hashes (previewable in-app) | 
-| `tenders` | 100 | CivicDataLab open procurement fallback (Assam) | 
-| `document_versions` | 100 | v1 extracted JSON snapshots | 
-| `projects` | 50 | World Bank India projects (`₹1,15,160.89 Cr` total; 35 mapped to 18 states, 15 national/multi-state) | 
-| `official_directory` | 71 | Cabinet Secretariat Union Council of Ministers (DPDP scrubbed) | 
-| `ogd_records` | 200 | `data.gov.in` OGD records | 
-| `entity_links` | 361 | 100 `ISSUED_BY`, 139 `LOCATED_IN`, 50 `IMPLEMENTED_BY`, 71 `OVERSEES`, 1 `RELATES_TO_PROJECT` | 
-| `search_chunks` | 221 | `100` tenders, `50` projects, `71` officials (256-dim vectors + GIN FTS) | 
-| `watchlists` | 0 | Active via `/watchlists` UI & `/api/v1/watchlists` | 
-| `watchlist_alerts` | 0 | Populated automatically on watchlist creation & evaluation | 
-| `issue_reports` | 0 | Active via drawer "Flag an Issue" & `/api/v1/issues` | 
-| **Total** | **1,385** | **11 of 14 tables populated** | 
+### Phases 0–6: Foundation, Ingestion, Diff Engine, Frontend, Hardening, Intelligence & Open Ecosystem
+* Monorepo (`apps/api`, `apps/web`, `services/*`, `infra`, `docs`, `tests`), PostgreSQL 16 (PostGIS + pgvector), Redis, MinIO, DPDP Act 2023 PII scrubber, and Alembic migrations `0001`–`0004`.
+* Waves 1–4 ingestion (LGD 36 States/UTs, IGOD 232 departments, `data.gov.in` OGD, CPPP/CivicDataLab tenders, World Bank India projects, Cabinet Secretariat directory, multi-state OCDS corrigenda).
+* Corrigendum Matcher, Clause/Field Diff Calculator, `entity_links` graph, Hybrid Semantic Search & Citation-Enforced Q&A, Smart Watchlists with HMAC-SHA256 webhooks, in-app CSV/PDF Document Viewer, Scoped Developer API Keys (`600 req/min`), and tiered scheduler (`TIER_1_HOURLY`, `TIER_2_DAILY`, `TIER_3_WEEKLY`).
+
+### Phase 7 & 7.2: Deep 10-Year Public Money Flow Intelligence
+* **Migrations:** `0005_phase7_money_flow`, `0006_phase7_deep_money_flow`.
+* **Wave 5 Connector (`services/connectors/wave5/`):** 10-year Union Budget ledger (`FY2017-18`–`FY2026-27`), 3-tier `Pool → Ministry/Demand for Grant → Major Head Code` accounting hierarchy, quarterly CGA fiscal burn, RBI/multilateral sovereign debt instruments, DBT/PFMS/SNA disbursement tranches, and 28-State 14th→15th→16th Finance Commission devolution transfers.
+* **API & UI:** `/api/v1/finance/*` (`/overview`, `/flow-graph`, `/history`, `/drilldown`, `/compare`, `/states`, `/timeline`, `/loans`, `/methods`), `/api/v1/exports/finance`, and interactive `/money-flow` explorer with SVG Sankey diagram.
+
+### Phase 8: DPDP-Compliant Public Employee & Workforce Strength Intelligence
+* **Migration:** `0007_phase8_public_workforce` — extended `official_directory` and added `workforce_strength`, `pay_pension_outflows` (linked directly to Phase 7 `fiscal_flows`), and `public_posting_circulars`.
+* **Wave 6 SDK Connector (`services/connectors/wave6/workforce_connector.py`):** Ingests sanctioned vs. filled vs. vacant strength across Central Ministries and States by Group (`A/B/C`) across `FY2022-23`–`FY2026-27`, 10-year Pay & Pension share of revenue expenditure, DPDP-scrubbed nodal officer civil lists, and public transfer/posting circulars auto-linked into `entity_links`.
+* **API & UI:** `/api/v1/workforce/*` (`/overview`, `/strength`, `/pay-pension`, `/circulars`, `/nodal-officers`, `/compare`), `/api/v1/exports/workforce`, Phase 5 Q&A indexing, and 4-tab `/workforce` explorer (verified live).
+
+### Phase 9 & 9.2: Autonomous 7-Portal Live Civic Scraper Fleet & Bidirectional HI ↔ EN Translation
+* **Migration:** `0008_phase9_live_scrapers` — added `scraped_signals` and `scraper_runs`.
+* **Universal Polite Scraper Engine (`services/scrapers/engine.py`):** Respects `robots.txt`, retries with backoff, handles `.gov.in`/`.nic.in` intermediate SSL CA quirks safely, extracts `₹ Crore / Lakh / Lakh Crore` amounts, auto-tags Indian states via `geo_extractor`, scrubs PII pre-persistence, archives SHA-256 raw payloads, and auto-links signals into `entity_links`.
+* **7 Registered Live Portals (`services/scrapers/portals.py`, `make wave7` / `make scrape-live`):**
+  1. `pib_press_releases` (`LIVE_RSS`, `200 OK`) — Cabinet decisions & ₹ Crore project sanctions
+  2. `rbi_press_releases` (`LIVE_RSS`, `200 OK`) — Sovereign G-Sec/T-Bill/SDL debt auctions & policy
+  3. `cag_audit_reports` (`LIVE_HTTP`, `200 OK`) — Newly tabled CAG audits with `AUDIT_RED_FLAG` tagging
+  4. `dopt_pesb_postings` (`LIVE_HTTP`, `200 OK`) — PESB CPSE board vacancies/recommendations & DoPT circulars
+  5. `cppp_gem_tenders` (`LIVE_HTTP`, `200 OK`) — Active CPPP & GeM public procurement tenders
+  6. `prs_parliament_bills` (`LIVE_HTTP`, `200 OK`) — Live Parliament Bills tracked on PRS BillTrack
+  7. `gazette_sc_notices` (`LIVE_HTTP` / `FALLBACK_CACHE`) — Supreme Court circulars & Official Gazette notifications
+* **Bidirectional Hindi ↔ English Translator (`services/scrapers/translator.py`):** Automatic Devanagari/Latin script detection, live public GTX translation with LRU caching + offline Indian civic glossary fallback, automatic HI→EN translation on ingest, and `POST /api/v1/scrapers/translate` + `POST /api/v1/scrapers/translate-batch` endpoints caching translations in Postgres.
+* **Mission Control UI (`apps/web/src/app/scrapers/page.tsx`) & Navbar Polish:** 7-portal live status cards, one-click **Run Live** triggers, **Feed: English | हिन्दी | Original** switcher synced with global `EN | हिं` toggle, **Live Translate All**, per-card **Translate → EN / हिन्दी में अनुवाद** + **Original** toggles, bilingual CSV export, and Run Telemetry table.
+* **Repo Quality:** Added FastAPI-compatible root `ruff.toml`, wired `wave7` into `TIER_1_HOURLY` scheduler, and verified 73/73 unit tests.
+
+## 3. Verified Live Metrics (2026-12-22)
+
+* **Backend Tests (`make test`):** **73 passed, 0 failed** (`1.07s` on Python 3.11.18 / pytest 9.2.0).
+* **Lint (`make lint`):** `ruff check apps/api services tests` — **All checks passed (0 errors)**.
+* **Frontend Build (`make web-build`):** `tsc --noEmit` + `next build` clean across **14/14 static routes** (`/`, `/money-flow`, `/workforce`, `/scrapers`, `/intelligence`, `/watchlists`, `/tenders`, `/projects`, `/directory`, `/developer`, `/system`).
+* **Live Scraper Fleet (`make wave7`):** **6/7 portals live (`200 OK`)** on first run (`PIB`, `RBI`, `CAG`, `PESB`, `CPPP/GeM`, `PRS Bills`), **108 scraped signals** stored & indexed.
+* **Phase 5 Search Index (`make phase5`):** **547 total indexed records** (`104` tenders, `50` projects, `95` officials, `51` fiscal flows, `81` workforce, `40` pay/pension, `18` circulars, `108` live scraped signals).
 
 ## 4. Known Limitations
 
-1. **CPPP CAPTCHA Wall:** `eprocure.gov.in` enforces a CAPTCHA; the connector cleanly reports `DEGRADED_CAPTCHA` and falls back to open CivicDataLab procurement feeds.
+1. **Official Gazette / Supreme Court (`gazette_sc_notices`):** `sci.gov.in/notices-circulars/` returned HTTP `404` on the initial run, so the scraper transparently fell back to `FALLBACK_CACHE` (4 statutory notices); URL tuning can switch it to `LIVE_HTTP` once the active SCI/eGazette feed path is verified.
+2. **DoPT `whats-new` SPA Shell:** `dopt.gov.in/whats-new` serves a JS-rendered shell; `dopt_pesb_postings` currently pulls live board vacancies and circulars directly from `pesb.gov.in`.
 
-2. **Multi-Version Corrigenda (`corrigendum_links = 0`):** The 100 bootstrap tenders are currently single-version (v1) notices; corrigendum linking, version diffs, and the UI `DiffTimelineViewer` are unit-tested and ready to trigger automatically as multi-version feeds/corrigenda are ingested.
+## 5. Next Steps — Phase 10 (Real-Time Alerting & Intelligence Automation)
 
-## 5. Next Steps — Phase 6 (v2.0 Open Ecosystem & Expanded Portals)
-
-1. **Expanded State & PSU Portal Connectors:** Onboard additional open state procurement portals (e.g., Himachal Pradesh, Karnataka, Maharashtra, Rajasthan open OCDS/CSV feeds) and PSU infrastructure trackers to populate multi-state tenders and live multi-version corrigenda.
-
-2. **Public API Keys & Webhook Alert Delivery:** Add scoped API keys for researchers/journalists and outbound webhook/email dispatchers for `watchlists` alerts.
-
-3. **Bilingual Support & Automated Scheduling:** Add Hindi/English UI localization and scheduled background ingestion + `make phase5` re-indexing workers.
+1. **Wire Watchlists to Live Scraped Signals:** Automatically evaluate Phase 5 Watchlists against newly scraped Phase 9.2 signals (`PIB`, `CAG`, `RBI`, `PESB`, `CPPP/GeM`, `PRS`, `Gazette`) and dispatch HMAC webhooks / email alerts on matches.
+2. **Flip `gazette_sc_notices` to `LIVE_HTTP` (7/7 Live):** Point `gazette_sc_notices` to live server-rendered Supreme Court / IndiaCode / eGazette endpoints.
+3. **Production Deployment & Live Monitoring:** Deploy `docker-compose.prod.yml` with the `worker` scheduler running `TIER_1_HOURLY` (`wave4` + `wave7` + `phase2` + `phase5`) continuously.
