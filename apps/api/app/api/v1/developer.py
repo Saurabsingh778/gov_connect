@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.api_keys import generate_api_key, normalize_scopes
+from app.core.auth import AuthPrincipal, enforce_optional_key_scope, require_admin_key, require_scope
 from app.core.config import settings
 from app.db.models import (
     ApiKey,
@@ -119,6 +120,7 @@ def _api_key_to_out(row: ApiKey) -> ApiKeyOut:
 async def create_developer_api_key(
     payload: ApiKeyCreate,
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_admin_key),
 ) -> ApiKeyCreateResponse:
     """Create a scoped read-only or watchlist API key. The plaintext key is shown once."""
     try:
@@ -149,6 +151,7 @@ async def create_developer_api_key(
 async def list_developer_api_keys(
     include_revoked: bool = Query(default=False),
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_admin_key),
 ) -> list[ApiKeyOut]:
     """List issued developer API keys (prefixes & scopes only; hashes are never exposed)."""
     stmt = select(ApiKey).order_by(ApiKey.created_at.desc())
@@ -162,6 +165,7 @@ async def list_developer_api_keys(
 async def revoke_developer_api_key(
     key_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_admin_key),
 ) -> dict[str, Any]:
     """Revoke an active developer API key immediately."""
     row = (await db.execute(select(ApiKey).where(ApiKey.key_id == key_id))).scalar_one_or_none()
@@ -207,6 +211,7 @@ async def export_tenders(
     status: str | None = Query(default=None),
     limit: int = Query(default=500, ge=1, le=5000),
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal | None = Depends(enforce_optional_key_scope("read:exports")),
 ) -> Response:
     """Export normalized public tenders in JSON, RFC 4180 CSV, or RFC 7946 GeoJSON."""
     stmt = (
@@ -275,6 +280,7 @@ async def export_projects(
     state: str | None = Query(default=None),
     limit: int = Query(default=500, ge=1, le=5000),
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal | None = Depends(enforce_optional_key_scope("read:exports")),
 ) -> Response:
     """Export public investment projects in JSON, RFC 4180 CSV, or RFC 7946 GeoJSON."""
     stmt = (
@@ -342,6 +348,7 @@ async def export_directory(
     jurisdiction: str | None = Query(default=None),
     limit: int = Query(default=500, ge=1, le=5000),
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal | None = Depends(enforce_optional_key_scope("read:exports")),
 ) -> Response:
     """Export DPDP-compliant public official directory records in JSON or CSV."""
     stmt = (
@@ -404,6 +411,7 @@ async def dispatch_watchlist_webhook(
     watchlist_id: uuid.UUID,
     payload: WebhookDispatchRequest,
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_scope("write:webhooks")),
 ) -> WebhookDispatchResponse:
     """Sign (HMAC-SHA256) and dispatch matched watchlist alerts to a webhook endpoint."""
     wl = (await db.execute(select(Watchlist).where(Watchlist.watchlist_id == watchlist_id))).scalar_one_or_none()

@@ -1,4 +1,4 @@
-"""Smart Watchlist Filter Matcher & Alert Evaluation Engine."""
+"""Smart Watchlist Filter Matcher & Alert Evaluation Engine (Tenders, Projects & Phase 9.2 Live Signals)."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.orm import Session
+from typing import TYPE_CHECKING
 
-from app.db.models import Project, Tender, Watchlist, WatchlistAlert
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+    from app.db.models import ScrapedSignal, Watchlist
 
 
 def _to_decimal(val: Any) -> Decimal | None:
@@ -23,26 +23,96 @@ def _to_decimal(val: Any) -> Decimal | None:
         return None
 
 
+def _normalize_entity_type(raw: str | None) -> str:
+    val = str(raw or "ALL").strip().upper()
+    if val in ("SIGNAL", "LIVE_SIGNAL", "SCRAPED_SIGNALS"):
+        return "SCRAPED_SIGNAL"
+    return val or "ALL"
+
+
+def signal_to_watchlist_record(sig: Any) -> dict[str, Any]:
+    """Convert a `ScrapedSignal` ORM object or dict into a matcher-ready dictionary."""
+    if isinstance(sig, dict):
+        meta = dict(sig.get("raw_metadata_json") or {})
+        return {
+            "title": sig.get("title"),
+            "title_en": meta.get("title_en") or sig.get("title_en"),
+            "title_hi": meta.get("title_hi") or sig.get("title_hi"),
+            "summary": sig.get("summary"),
+            "ref_no": sig.get("external_id"),
+            "sector": sig.get("signal_type"),
+            "state": sig.get("state"),
+            "status": sig.get("severity_or_tag"),
+            "severity_or_tag": sig.get("severity_or_tag"),
+            "scraper_code": sig.get("scraper_code"),
+            "signal_type": sig.get("signal_type"),
+            "ministry_or_agency": sig.get("ministry_or_agency"),
+            "value_inr": sig.get("amount_inr"),
+        }
+
+    meta = dict(getattr(sig, "raw_metadata_json", None) or {})
+    return {
+        "title": getattr(sig, "title", None),
+        "title_en": meta.get("title_en"),
+        "title_hi": meta.get("title_hi"),
+        "summary": getattr(sig, "summary", None),
+        "ref_no": getattr(sig, "external_id", None),
+        "sector": getattr(sig, "signal_type", None),
+        "state": getattr(sig, "state", None),
+        "status": getattr(sig, "severity_or_tag", None),
+        "severity_or_tag": getattr(sig, "severity_or_tag", None),
+        "scraper_code": getattr(sig, "scraper_code", None),
+        "signal_type": getattr(sig, "signal_type", None),
+        "ministry_or_agency": getattr(sig, "ministry_or_agency", None),
+        "value_inr": getattr(sig, "amount_inr", None),
+    }
+
+
 def match_record_to_filter(
     record: dict[str, Any],
     entity_type: str,
     filter_query: dict[str, Any],
 ) -> tuple[bool, str]:
-    """Evaluate whether a tender or project dictionary satisfies a watchlist `filter_query_json`.
+    """Evaluate whether a tender, project, or live scraped signal satisfies `filter_query_json`.
 
     Supported filter keys:
-      - `entity_type`: `"ALL"` | `"TENDER"` | `"PROJECT"`
-      - `q` / `keywords`: space- or comma-separated keywords (matches title/ref/sector)
+      - `entity_type`: `"ALL"` | `"TENDER"` | `"PROJECT"` | `"SCRAPED_SIGNAL"`
+      - `q` / `keywords`: space- or comma-separated keywords (matches title/ref/sector/summary/ministry/portal)
       - `state`: case-insensitive state match
-      - `sector`: case-insensitive substring match (projects)
-      - `status`: case-insensitive exact status match
+      - `sector`: case-insensitive substring match (projects & signals)
+      - `status`: case-insensitive exact status/severity match
+      - `scraper_code`: optional Phase 9.2 portal filter (e.g. `pib_press_releases`, `cag_audit_reports`)
+      - `severity` / `severity_or_tag`: optional signal tag filter (e.g. `AUDIT_RED_FLAG`, `CABINET_DECISION`)
+      - `ministry` / `ministry_or_agency`: optional agency substring filter
       - `min_value_inr` / `max_value_inr`: numeric INR bounds
     """
-    target_type = str(filter_query.get("entity_type") or "ALL").strip().upper()
-    if target_type not in ("", "ALL") and target_type != entity_type.upper():
+    norm_entity = _normalize_entity_type(entity_type)
+    target_type = _normalize_entity_type(filter_query.get("entity_type"))
+    if target_type not in ("", "ALL") and target_type != norm_entity:
         return False, ""
 
     reasons: list[str] = []
+
+    req_scraper = str(filter_query.get("scraper_code") or "").strip().lower()
+    if req_scraper and req_scraper != "all":
+        rec_scraper = str(record.get("scraper_code") or "").strip().lower()
+        if rec_scraper != req_scraper:
+            return False, ""
+        reasons.append(f"Portal={rec_scraper}")
+
+    req_severity = str(filter_query.get("severity") or filter_query.get("severity_or_tag") or "").strip().upper()
+    if req_severity and req_severity != "ALL":
+        rec_sev = str(record.get("severity_or_tag") or record.get("status") or "").strip().upper()
+        if rec_sev != req_severity:
+            return False, ""
+        reasons.append(f"Tag={rec_sev}")
+
+    req_ministry = str(filter_query.get("ministry") or filter_query.get("ministry_or_agency") or "").strip()
+    if req_ministry:
+        rec_min = str(record.get("ministry_or_agency") or "").strip()
+        if req_ministry.lower() not in rec_min.lower():
+            return False, ""
+        reasons.append(f"Agency={rec_min}")
 
     req_state = str(filter_query.get("state") or "").strip()
     if req_state:
@@ -53,10 +123,19 @@ def match_record_to_filter(
 
     req_sector = str(filter_query.get("sector") or "").strip()
     if req_sector:
-        rec_sector = str(record.get("sector") or "").strip()
-        if req_sector.lower() not in rec_sector.lower():
-            return False, ""
-        reasons.append(f"Sector={rec_sector}")
+        if norm_entity == "SCRAPED_SIGNAL":
+            sector_haystack = " ".join(
+                str(record.get(k) or "")
+                for k in ("sector", "signal_type", "severity_or_tag", "scraper_code", "ministry_or_agency", "title", "title_en", "summary")
+            ).lower()
+            if req_sector.lower() not in sector_haystack:
+                return False, ""
+            reasons.append(f"Topic={req_sector}")
+        else:
+            rec_sector = str(record.get("sector") or "").strip()
+            if req_sector.lower() not in rec_sector.lower():
+                return False, ""
+            reasons.append(f"Sector={rec_sector}")
 
     req_status = str(filter_query.get("status") or "").strip()
     if req_status:
@@ -80,7 +159,20 @@ def match_record_to_filter(
     raw_kw = str(filter_query.get("q") or filter_query.get("keywords") or "").strip()
     if raw_kw:
         haystack = " ".join(
-            str(record.get(k) or "") for k in ("title", "ref_no", "sector", "state", "district")
+            str(record.get(k) or "")
+            for k in (
+                "title",
+                "title_en",
+                "title_hi",
+                "summary",
+                "ref_no",
+                "sector",
+                "state",
+                "district",
+                "ministry_or_agency",
+                "scraper_code",
+                "severity_or_tag",
+            )
         ).lower()
         terms = [t.strip().lower() for t in raw_kw.replace(",", " ").split() if t.strip()]
         if not terms or not any(t in haystack for t in terms):
@@ -89,13 +181,17 @@ def match_record_to_filter(
         reasons.append(f"Keywords={', '.join(matched_terms[:3])}")
 
     if not reasons:
-        reasons.append(f"Matches {entity_type.lower()} feed")
+        reasons.append(f"Matches {norm_entity.lower().replace('_', ' ')} feed")
 
     return True, " · ".join(reasons)
 
 
 def evaluate_watchlist(session: Session, watchlist: Watchlist) -> int:
-    """Evaluate a single `Watchlist` against live `tenders` and `projects`, inserting deduplicated alerts."""
+    """Evaluate a single `Watchlist` against live `tenders`, `projects`, and `scraped_signals`."""
+    from sqlalchemy import select
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+    from app.db.models import Project, ScrapedSignal, Tender, WatchlistAlert
+
     fq = watchlist.filter_query_json or {}
     created = 0
 
@@ -160,12 +256,94 @@ def evaluate_watchlist(session: Session, watchlist: Watchlist) -> int:
             )
             created += int(bool(res.rowcount))
 
+    signals = session.execute(select(ScrapedSignal)).scalars().all()
+    for sig in signals:
+        ok, reason = match_record_to_filter(signal_to_watchlist_record(sig), "SCRAPED_SIGNAL", fq)
+        if ok:
+            display_title = str((sig.raw_metadata_json or {}).get("title_en") or sig.title)
+            res = session.execute(
+                pg_insert(WatchlistAlert)
+                .values(
+                    alert_id=uuid.uuid4(),
+                    watchlist_id=watchlist.watchlist_id,
+                    entity_type="SCRAPED_SIGNAL",
+                    entity_id=sig.signal_id,
+                    entity_title=display_title,
+                    match_reason=reason,
+                    is_read=False,
+                )
+                .on_conflict_do_nothing(constraint="uq_watchlist_alerts_match")
+            )
+            created += int(bool(res.rowcount))
+
     watchlist.last_notified_at = datetime.now(timezone.utc)
     return created
 
 
+def evaluate_signals_against_watchlists(
+    session: Session,
+    signals: list[ScrapedSignal] | None = None,
+) -> dict[str, int]:
+    """Evaluate newly scraped Wave 7 signals against all saved Phase 5 Watchlists.
+
+    Called automatically at the end of `persist_scraped_batch()` so live scraped
+    signals immediately generate deduplicated `watchlist_alerts`.
+    """
+    from sqlalchemy import select
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+    from app.db.models import ScrapedSignal, Watchlist, WatchlistAlert
+
+    watchlists = session.execute(select(Watchlist)).scalars().all()
+    if not watchlists:
+        return {"watchlists_evaluated": 0, "signals_checked": 0, "new_alerts_created": 0}
+
+    target_signals = signals if signals is not None else list(session.execute(select(ScrapedSignal)).scalars().all())
+    if not target_signals:
+        return {"watchlists_evaluated": len(watchlists), "signals_checked": 0, "new_alerts_created": 0}
+
+    now = datetime.now(timezone.utc)
+    total_created = 0
+
+    for wl in watchlists:
+        fq = wl.filter_query_json or {}
+        wl_created = 0
+        for sig in target_signals:
+            ok, reason = match_record_to_filter(signal_to_watchlist_record(sig), "SCRAPED_SIGNAL", fq)
+            if not ok:
+                continue
+            display_title = str((sig.raw_metadata_json or {}).get("title_en") or sig.title)
+            res = session.execute(
+                pg_insert(WatchlistAlert)
+                .values(
+                    alert_id=uuid.uuid4(),
+                    watchlist_id=wl.watchlist_id,
+                    entity_type="SCRAPED_SIGNAL",
+                    entity_id=sig.signal_id,
+                    entity_title=display_title,
+                    match_reason=reason,
+                    is_read=False,
+                )
+                .on_conflict_do_nothing(constraint="uq_watchlist_alerts_match")
+            )
+            if res.rowcount:
+                wl_created += 1
+                total_created += 1
+        if wl_created > 0:
+            wl.last_notified_at = now
+
+    session.commit()
+    return {
+        "watchlists_evaluated": len(watchlists),
+        "signals_checked": len(target_signals),
+        "new_alerts_created": total_created,
+    }
+
+
 def evaluate_all_watchlists(session: Session) -> dict[str, int]:
-    """Evaluate all saved watchlists and persist newly matched alerts."""
+    """Evaluate all saved watchlists across tenders, projects, and live scraped signals."""
+    from sqlalchemy import select
+    from app.db.models import Watchlist
+
     watchlists = session.execute(select(Watchlist)).scalars().all()
     total_alerts = 0
     for wl in watchlists:

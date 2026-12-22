@@ -1,21 +1,27 @@
-"""Production observability, security headers, and tiered sliding-window rate-limiting middleware."""
+"""Production observability, security headers, and hardened sliding-window rate-limiting middleware."""
 
 from __future__ import annotations
 
+import hmac
 import json
 import logging
 import time
 import uuid
 from collections import defaultdict, deque
+from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from app.core.api_keys import KEY_PREFIX_TAG, hash_api_key
+from app.core.api_keys import hash_api_key
 
 logger = logging.getLogger("govconnect.api")
+
+# Result returned by a key verifier: (valid, bucket_id, custom_rate_limit_per_minute)
+KeyVerifyResult = tuple[bool, str | None, int | None]
+KeyVerifierFn = Callable[[str], Awaitable[KeyVerifyResult]]
 
 
 class SlidingWindowRateLimiter:
@@ -44,8 +50,85 @@ class SlidingWindowRateLimiter:
         return True, remaining, 0
 
 
+def resolve_client_ip(
+    request: Request,
+    *,
+    trust_proxy_headers: bool = False,
+    trusted_proxy_ips: set[str] | None = None,
+) -> str:
+    """Resolve the true client IP without allowing `X-Forwarded-For` spoofing.
+
+    `X-Forwarded-For` is ignored unless `trust_proxy_headers` is True AND the direct
+    TCP peer (`request.client.host`) is in `trusted_proxy_ips`. When trusted, we walk
+    `X-Forwarded-For` right-to-left and pick the first non-trusted hop so a client
+    cannot spoof the leftmost entry.
+    """
+    peer_ip = request.client.host if request.client and request.client.host else "unknown"
+    if not trust_proxy_headers:
+        return peer_ip
+
+    trusted = trusted_proxy_ips or set()
+    if trusted and peer_ip not in trusted:
+        return peer_ip
+
+    xff = request.headers.get("x-forwarded-for", "").strip()
+    if not xff:
+        return peer_ip
+
+    hops = [h.strip() for h in xff.split(",") if h.strip()]
+    for hop in reversed(hops):
+        if hop not in trusted:
+            return hop
+    return peer_ip
+
+
+async def _default_db_key_verifier(raw_key: str) -> KeyVerifyResult:
+    """Verify an API key against `ADMIN_API_KEY` or the PostgreSQL `api_keys` table."""
+    cleaned = raw_key.strip()
+    if not cleaned:
+        return False, None, None
+
+    from app.core.config import settings
+
+    admin_secret = settings.admin_api_key.strip()
+    if admin_secret and hmac.compare_digest(cleaned, admin_secret):
+        return True, "admin", settings.api_key_rate_limit_per_minute
+
+    try:
+        from sqlalchemy import select
+
+        from app.db.models import ApiKey
+        from app.db.session import AsyncSessionLocal
+
+        key_hash = hash_api_key(cleaned)
+        async with AsyncSessionLocal() as session:
+            row = (
+                await session.execute(select(ApiKey).where(ApiKey.key_hash == key_hash))
+            ).scalar_one_or_none()
+            if row is None or not row.is_active:
+                return False, None, None
+            if row.expires_at is not None:
+                now = datetime.now(timezone.utc)
+                exp = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+                if exp <= now:
+                    return False, None, None
+            return True, str(row.key_id), int(row.rate_limit_per_minute or settings.api_key_rate_limit_per_minute)
+    except Exception as exc:
+        logger.warning("API key verification fallback failure (treating as unverified): %s", exc)
+        return False, None, None
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Applies tiered per-IP or per-API-key rate limiting to `/api/*` endpoints."""
+    """Applies hardened per-IP or verified-API-key rate limiting to `/api/*` endpoints.
+
+    Hardening against bypasses:
+      1. Ignores `X-Forwarded-For` unless `trust_proxy_headers=True` and the direct
+         peer is in `trusted_proxy_ips`.
+      2. Never grants elevated quota or separate buckets to unverified/forged `gc_live_`
+         keys. Unverified keys are charged to the caller's `ip:<client_ip>` bucket and
+         rejected with `401 Unauthorized` (or `429 Too Many Requests` once the IP bucket
+         is exhausted).
+    """
 
     EXEMPT_PATHS = {"/health", "/ready", "/docs", "/redoc", "/openapi.json"}
 
@@ -57,11 +140,38 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         api_key_max_requests: int = 600,
         window_seconds: int = 60,
         enabled: bool = True,
+        trust_proxy_headers: bool = False,
+        trusted_proxy_ips: set[str] | None = None,
+        key_verifier: KeyVerifierFn | None = None,
+        key_cache_ttl_seconds: float = 30.0,
     ) -> None:
         super().__init__(app)
         self.enabled = enabled
         self.api_key_max_requests = max(max_requests, api_key_max_requests)
+        self.trust_proxy_headers = trust_proxy_headers
+        self.trusted_proxy_ips = set(trusted_proxy_ips or set())
         self.limiter = SlidingWindowRateLimiter(max_requests=max_requests, window_seconds=window_seconds)
+        self._key_verifier = key_verifier or _default_db_key_verifier
+        self._key_cache_ttl = max(0.0, key_cache_ttl_seconds)
+        # Positive verification cache only: key_hash -> (expires_monotonic, bucket_id, rate_limit)
+        self._verified_key_cache: dict[str, tuple[float, str, int]] = {}
+
+    async def _verify_api_key_cached(self, raw_key: str) -> KeyVerifyResult:
+        key_hash = hash_api_key(raw_key)
+        now = time.monotonic()
+        cached = self._verified_key_cache.get(key_hash)
+        if cached and cached[0] > now:
+            return True, cached[1], cached[2]
+
+        valid, bucket_id, custom_limit = await self._key_verifier(raw_key)
+        if valid and bucket_id:
+            eff_limit = min(self.api_key_max_requests, max(1, custom_limit or self.api_key_max_requests))
+            if self._key_cache_ttl > 0:
+                self._verified_key_cache[key_hash] = (now + self._key_cache_ttl, bucket_id, eff_limit)
+            return True, bucket_id, eff_limit
+
+        self._verified_key_cache.pop(key_hash, None)
+        return False, None, None
 
     async def dispatch(
         self,
@@ -71,14 +181,32 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if not self.enabled or request.url.path in self.EXEMPT_PATHS or request.method == "OPTIONS":
             return await call_next(request)
 
-        api_key = request.headers.get("x-api-key", "").strip()
-        if api_key.startswith(KEY_PREFIX_TAG) and len(api_key) >= 24:
-            bucket_key = f"key:{hash_api_key(api_key)[:16]}"
-            active_limit = self.api_key_max_requests
-            tier = "api_key"
+        client_ip = resolve_client_ip(
+            request,
+            trust_proxy_headers=self.trust_proxy_headers,
+            trusted_proxy_ips=self.trusted_proxy_ips,
+        )
+
+        raw_key = request.headers.get("x-api-key", "").strip()
+        if not raw_key:
+            auth_hdr = request.headers.get("authorization", "").strip()
+            if auth_hdr.lower().startswith("bearer "):
+                raw_key = auth_hdr[7:].strip()
+
+        invalid_key_supplied = False
+        if raw_key:
+            valid, bucket_id, key_limit = await self._verify_api_key_cached(raw_key)
+            if valid and bucket_id:
+                bucket_key = f"key:{bucket_id}"
+                active_limit = min(self.api_key_max_requests, key_limit or self.api_key_max_requests)
+                tier = "api_key"
+            else:
+                # Forged or revoked key: charge against the strict public IP bucket
+                invalid_key_supplied = True
+                bucket_key = f"ip:{client_ip}"
+                active_limit = self.limiter.max_requests
+                tier = "public_ip"
         else:
-            forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-            client_ip = forwarded or (request.client.host if request.client else "unknown")
             bucket_key = f"ip:{client_ip}"
             active_limit = self.limiter.max_requests
             tier = "public_ip"
@@ -93,6 +221,18 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     "Retry-After": str(retry_after),
                     "X-RateLimit-Limit": str(active_limit),
                     "X-RateLimit-Remaining": "0",
+                    "X-RateLimit-Tier": tier,
+                },
+            )
+
+        if invalid_key_supplied:
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Invalid, expired, or revoked API key."},
+                headers={
+                    "WWW-Authenticate": "ApiKey",
+                    "X-RateLimit-Limit": str(active_limit),
+                    "X-RateLimit-Remaining": str(remaining),
                     "X-RateLimit-Tier": tier,
                 },
             )

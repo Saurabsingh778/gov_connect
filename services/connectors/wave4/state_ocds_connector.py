@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -17,11 +18,18 @@ from pathlib import Path
 from typing import Any
 
 from services.connectors.base import BaseConnector, RawPayload
+from services.connectors.provenance import (
+    PROVENANCE_OFFICIAL,
+    PROVENANCE_SAMPLE,
+    allow_sample_data,
+)
 from services.connectors.sdk import (
     ConnectorManifest,
     register_connector,
     validate_records_canary,
 )
+
+WAVE4_SAMPLE_SOURCE_CODE = "wave4_multistate_ocds_sample"
 
 WAVE4_MANIFEST = ConnectorManifest(
     source_code="wave4_multistate_ocds_feed",
@@ -252,8 +260,34 @@ class StateOcdsConnector(BaseConnector):
         return True
 
 
-def ingest_multistate_tenders(session: Any, feed_path: Path | None = None) -> dict[str, Any]:
-    """Idempotently ingest Wave 4 multi-state tenders and their paired v2 corrigenda."""
+def ingest_multistate_tenders(
+    session: Any,
+    feed_path: Path | None = None,
+    *,
+    allow_sample: bool | None = None,
+) -> dict[str, Any]:
+    """Idempotently ingest Wave 4 multi-state tenders and their paired v2 corrigenda.
+
+    When no official ``feed_path`` (or ``WAVE4_FEED_FILE`` env var) is supplied,
+    hand-written bootstrap records are only loaded if ``allow_sample_data(allow_sample)``
+    permits samples (blocked by default in production and in the automated scheduler).
+    """
+    if feed_path is None:
+        env_feed = (os.getenv("WAVE4_FEED_FILE") or "").strip()
+        if env_feed:
+            feed_path = Path(env_feed)
+
+    using_official_feed = bool(feed_path and feed_path.exists())
+    if not using_official_feed and not allow_sample_data(allow_sample):
+        return {
+            "status": "SKIPPED_NO_OFFICIAL_FEED",
+            "source_code": WAVE4_MANIFEST.source_code,
+            "data_provenance": PROVENANCE_SAMPLE,
+            "tenders_upserted": 0,
+            "corrigenda_upserted": 0,
+            "reason": "No official feed_path or WAVE4_FEED_FILE configured and sample data is disabled.",
+        }
+
     from sqlalchemy import select
 
     from app.db.models import DocumentVersion, Tender
@@ -265,13 +299,24 @@ def ingest_multistate_tenders(session: Any, feed_path: Path | None = None) -> di
     from services.connectors.storage import archive_raw_bytes
     from services.diff_engine.diff_calculator import compute_version_diff
 
-    connector = StateOcdsConnector(feed_path=feed_path)
-    if feed_path and feed_path.exists():
+    data_provenance = PROVENANCE_OFFICIAL if using_official_feed else PROVENANCE_SAMPLE
+    effective_source_code = WAVE4_MANIFEST.source_code if using_official_feed else WAVE4_SAMPLE_SOURCE_CODE
+    effective_portal_name = (
+        WAVE4_MANIFEST.portal_name
+        if using_official_feed
+        else f"{WAVE4_MANIFEST.portal_name} [SAMPLE]"
+    )
+
+    connector = StateOcdsConnector(feed_path=feed_path if using_official_feed else None)
+    if using_official_feed and feed_path is not None:
         raw_bytes = feed_path.read_bytes()
         mime_type = "text/csv" if feed_path.suffix.lower() == ".csv" else "application/json"
         source_url = f"file://{feed_path.resolve()}"
     else:
-        raw_bytes = json.dumps({"records": OPEN_MULTISTATE_BOOTSTRAP_RECORDS}, indent=2).encode("utf-8")
+        raw_bytes = json.dumps(
+            {"data_provenance": PROVENANCE_SAMPLE, "records": OPEN_MULTISTATE_BOOTSTRAP_RECORDS},
+            indent=2,
+        ).encode("utf-8")
         mime_type = "application/json"
         source_url = WAVE4_MANIFEST.base_url
 
@@ -293,14 +338,14 @@ def ingest_multistate_tenders(session: Any, feed_path: Path | None = None) -> di
 
     source = get_or_create_source(
         session,
-        source_code=WAVE4_MANIFEST.source_code,
-        portal_name=WAVE4_MANIFEST.portal_name,
+        source_code=effective_source_code,
+        portal_name=effective_portal_name,
         base_url=WAVE4_MANIFEST.base_url,
         tier=WAVE4_MANIFEST.tier,
     )
     ext = "csv" if "csv" in mime_type.lower() else "json"
     archived = archive_raw_bytes(
-        source_code=WAVE4_MANIFEST.source_code,
+        source_code=effective_source_code,
         content=raw_bytes,
         extension=ext,
     )
@@ -371,6 +416,8 @@ def ingest_multistate_tenders(session: Any, feed_path: Path | None = None) -> di
             "bid_close_date": rec.get("bid_close_date"),
             "status": rec.get("status") or "OPEN",
             "clauses": rec.get("clauses") or [],
+            "data_provenance": data_provenance,
+            "is_sample": data_provenance == PROVENANCE_SAMPLE,
         }
 
         v1 = session.execute(
@@ -403,6 +450,8 @@ def ingest_multistate_tenders(session: Any, feed_path: Path | None = None) -> di
                 "bid_close_date": corr.get("bid_close_date") or rec.get("bid_close_date"),
                 "status": corr.get("status") or "EXTENDED",
                 "clauses": corr.get("clauses") or rec.get("clauses") or [],
+                "data_provenance": data_provenance,
+                "is_sample": data_provenance == PROVENANCE_SAMPLE,
             }
             diff_summary = compute_version_diff(v1_extracted, v2_extracted)
             v2 = session.execute(
@@ -435,7 +484,8 @@ def ingest_multistate_tenders(session: Any, feed_path: Path | None = None) -> di
 
     return {
         "status": "SUCCESS",
-        "source_code": WAVE4_MANIFEST.source_code,
+        "source_code": effective_source_code,
+        "data_provenance": data_provenance,
         "canary_fill_rates": parsed["canary_fill_rates"],
         "tenders_upserted": tenders_upserted,
         "corrigenda_upserted": corrigenda_upserted,

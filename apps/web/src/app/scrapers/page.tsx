@@ -13,6 +13,7 @@ import {
   Languages,
   Link2,
   MapPin,
+  Network,
   Play,
   Radar,
   RefreshCw,
@@ -20,6 +21,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { SignalDetailDrawer } from "@/components/SignalDetailDrawer";
+import { ProvenanceBadge, type DataProvenance } from "@/components/ProvenanceBadge";
+import { getApiAuthHeaders } from "@/components/apiAuth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -73,6 +77,7 @@ interface ScrapedSignalItem {
   raw_metadata_json: Record<string, unknown>;
   scraped_at: string;
   entity_links_count: number;
+  data_provenance?: DataProvenance;
 }
 
 interface ScraperRunItem {
@@ -157,6 +162,9 @@ export default function ScrapersMissionControlPage() {
   const [signalsTotal, setSignalsTotal] = useState(0);
   const [runs, setRuns] = useState<ScraperRunItem[]>([]);
 
+  // Slide-over Entity Graph & Side-by-Side Translation Drawer
+  const [activeSignalId, setActiveSignalId] = useState<string | null>(null);
+
   // Per-card original toggle & on-demand translation state
   const [showOriginalIds, setShowOriginalIds] = useState<Record<string, boolean>>({});
   const [translatingId, setTranslatingId] = useState<string | null>(null);
@@ -227,12 +235,20 @@ export default function ScrapersMissionControlPage() {
     try {
       const res = await fetch(`${API_BASE}/scrapers/run?scraper_code=${encodeURIComponent(code)}&max_items=20`, {
         method: "POST",
+        headers: getApiAuthHeaders(),
       });
-      if (!res.ok) throw new Error(`Live scrape failed (HTTP ${res.status})`);
+      if (!res.ok) {
+        const hint = res.status === 401 || res.status === 403 ? " — set a write:scrapers API key on the Developer API page" : "";
+        throw new Error(`Live scrape failed (HTTP ${res.status}${hint})`);
+      }
       const data = await res.json();
+      const alertsCreated = Number(data.total_watchlist_alerts_created || 0);
+      const alertPart =
+        alertsCreated > 0 ? `, ${alertsCreated} watchlist alert${alertsCreated === 1 ? "" : "s"} triggered` : "";
       setRunToast(
-        `Scrape complete (${data.requested_scraper}): ${data.total_items_fetched} fetched, ${data.total_items_new} new signals, ${data.total_entity_links_created} entity_links created.`
+        `Scrape complete (${data.requested_scraper}): ${data.total_items_fetched} fetched, ${data.total_items_new} new signals, ${data.total_entity_links_created} entity_links created${alertPart}.`
       );
+      window.dispatchEvent(new Event("govconnect:alerts-updated"));
       await loadAll();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to execute live scrape");
@@ -247,10 +263,13 @@ export default function ScrapersMissionControlPage() {
     try {
       const res = await fetch(`${API_BASE}/scrapers/translate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getApiAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ signal_id: sig.signal_id, target_lang: targetLang }),
       });
-      if (!res.ok) throw new Error(`Translation failed (HTTP ${res.status})`);
+      if (!res.ok) {
+        const hint = res.status === 401 || res.status === 403 ? " — set a write:scrapers API key on the Developer API page" : "";
+        throw new Error(`Translation failed (HTTP ${res.status}${hint})`);
+      }
       const data = await res.json();
       setSignals((prev) =>
         prev.map((item) => {
@@ -281,8 +300,12 @@ export default function ScrapersMissionControlPage() {
     try {
       const res = await fetch(`${API_BASE}/scrapers/translate-batch?target_lang=${targetLang}&limit=60`, {
         method: "POST",
+        headers: getApiAuthHeaders(),
       });
-      if (!res.ok) throw new Error(`Batch translation failed (HTTP ${res.status})`);
+      if (!res.ok) {
+        const hint = res.status === 401 || res.status === 403 ? " — set a write:scrapers API key on the Developer API page" : "";
+        throw new Error(`Batch translation failed (HTTP ${res.status}${hint})`);
+      }
       const data = await res.json();
       setDisplayLang(targetLang);
       setShowOriginalIds({});
@@ -319,9 +342,8 @@ export default function ScrapersMissionControlPage() {
           <p className="text-sm text-slate-600 mt-1 max-w-3xl">
             <strong>{totalPortals} live polite RSS &amp; HTML scrapers</strong> pulling from <strong>PIB</strong>,{" "}
             <strong>RBI</strong>, <strong>CAG</strong>, <strong>DoPT/PESB</strong>, <strong>CPPP/GeM</strong>,{" "}
-            <strong>PRS Parliament Bills</strong>, and <strong>Gazette / Supreme Court</strong>—with bidirectional{" "}
-            <strong>Hindi ↔ English</strong> translation, ₹ Crore extraction, and automatic{" "}
-            <code className="text-xs bg-slate-100 px-1 rounded">entity_links</code>.
+            <strong>PRS Parliament Bills</strong>, and <strong>Gazette / Supreme Court</strong>. Click any signal
+            to inspect its linked Ministry budget, workforce strength, related tenders, and side-by-side translation.
           </p>
         </div>
 
@@ -368,8 +390,9 @@ export default function ScrapersMissionControlPage() {
         <span>
           <strong>Polite, Bilingual &amp; DPDP-Safe Live Engine:</strong> Respects{" "}
           <code className="bg-emerald-100 px-1 rounded">robots.txt</code>, archives SHA-256 raw payloads, runs
-          pre-persistence DPDP PII scrubbing, auto-translates Hindi ↔ English notices, and transparently labels every
-          run as <code className="bg-emerald-100 px-1 rounded">LIVE_RSS</code> /{" "}
+          pre-persistence DPDP PII scrubbing, auto-translates Hindi ↔ English notices, auto-evaluates saved
+          watchlists, and transparently labels every run as{" "}
+          <code className="bg-emerald-100 px-1 rounded">LIVE_RSS</code> /{" "}
           <code className="bg-emerald-100 px-1 rounded">LIVE_HTTP</code> or{" "}
           <code className="bg-emerald-100 px-1 rounded">FALLBACK_CACHE</code>.
         </span>
@@ -593,7 +616,8 @@ export default function ScrapersMissionControlPage() {
                 return (
                   <div
                     key={sig.signal_id}
-                    className="p-4 hover:bg-slate-50 flex flex-col lg:flex-row lg:items-start justify-between gap-3"
+                    onClick={() => setActiveSignalId(sig.signal_id)}
+                    className="p-4 hover:bg-indigo-50/40 cursor-pointer flex flex-col lg:flex-row lg:items-start justify-between gap-3 transition-colors group"
                   >
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -607,6 +631,7 @@ export default function ScrapersMissionControlPage() {
                         <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                           {sig.scraper_code}
                         </span>
+                        <ProvenanceBadge provenance={sig.data_provenance} />
                         {runMode && (
                           <span
                             className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ring-1 ring-inset ${modeBadge(
@@ -642,7 +667,9 @@ export default function ScrapersMissionControlPage() {
                         )}
                       </div>
 
-                      <h3 className="text-sm font-semibold text-slate-900 leading-snug">{shownTitle}</h3>
+                      <h3 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors leading-snug">
+                        {shownTitle}
+                      </h3>
                       {shownSummary && <p className="text-xs text-slate-600 line-clamp-2">{shownSummary}</p>}
 
                       <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 pt-0.5">
@@ -660,16 +687,29 @@ export default function ScrapersMissionControlPage() {
                       </div>
                     </div>
 
-                    <div className="shrink-0 flex flex-wrap lg:flex-col items-end gap-1.5">
-                      <a
-                        href={sig.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300 transition-colors"
-                      >
-                        Official Source
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
+                    <div
+                      className="shrink-0 flex flex-wrap lg:flex-col items-end gap-1.5"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setActiveSignalId(sig.signal_id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm"
+                        >
+                          <Network className="h-3 w-3" />
+                          Inspect Graph
+                        </button>
+                        <a
+                          href={sig.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300 transition-colors"
+                        >
+                          Source
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
 
                       <div className="flex items-center gap-1">
                         <button
@@ -751,6 +791,12 @@ export default function ScrapersMissionControlPage() {
           </table>
         </div>
       )}
+
+      {/* Signal Detail & Entity Graph Slide-over Drawer */}
+      <SignalDetailDrawer
+        signalId={activeSignalId}
+        onClose={() => setActiveSignalId(null)}
+      />
     </div>
   );
 }

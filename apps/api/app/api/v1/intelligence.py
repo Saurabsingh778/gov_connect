@@ -17,11 +17,13 @@ from app.db.models import (
     Department,
     IssueReport,
     Project,
+    ScrapedSignal,
     SearchChunk,
     Tender,
     Watchlist,
     WatchlistAlert,
 )
+from app.core.auth import AuthPrincipal, require_scope
 from app.db.session import get_db
 from app.schemas.intelligence import (
     AnalyticsBucket,
@@ -33,6 +35,7 @@ from app.schemas.intelligence import (
     QAResponse,
     SemanticSearchHit,
     SemanticSearchResponse,
+    UnreadAlertsCountResponse,
     WatchlistAlertOut,
     WatchlistCreate,
     WatchlistEvaluateResponse,
@@ -40,7 +43,7 @@ from app.schemas.intelligence import (
 )
 from services.intelligence.embeddings import embed_text, hybrid_score
 from services.intelligence.rag_qa import synthesize_grounded_answer
-from services.intelligence.watchlist_engine import match_record_to_filter
+from services.intelligence.watchlist_engine import match_record_to_filter, signal_to_watchlist_record
 
 intelligence_router = APIRouter()
 
@@ -156,6 +159,26 @@ async def _evaluate_watchlist_async(db: AsyncSession, watchlist: Watchlist) -> i
                     entity_type="PROJECT",
                     entity_id=p.project_id,
                     entity_title=p.name,
+                    match_reason=reason,
+                    is_read=False,
+                )
+                .on_conflict_do_nothing(constraint="uq_watchlist_alerts_match")
+            )
+            created += int(bool(res.rowcount))
+
+    signals = (await db.execute(select(ScrapedSignal))).scalars().all()
+    for sig in signals:
+        ok, reason = match_record_to_filter(signal_to_watchlist_record(sig), "SCRAPED_SIGNAL", fq)
+        if ok:
+            display_title = str((sig.raw_metadata_json or {}).get("title_en") or sig.title)
+            res = await db.execute(
+                pg_insert(WatchlistAlert)
+                .values(
+                    alert_id=uuid.uuid4(),
+                    watchlist_id=watchlist.watchlist_id,
+                    entity_type="SCRAPED_SIGNAL",
+                    entity_id=sig.signal_id,
+                    entity_title=display_title,
                     match_reason=reason,
                     is_read=False,
                 )
@@ -283,6 +306,7 @@ async def list_watchlists(
 async def create_watchlist(
     payload: WatchlistCreate,
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_scope("write:watchlists")),
 ) -> WatchlistOut:
     wl = Watchlist(
         watchlist_id=uuid.uuid4(),
@@ -316,6 +340,7 @@ async def create_watchlist(
 async def delete_watchlist(
     watchlist_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_scope("write:watchlists")),
 ) -> dict[str, Any]:
     wl = (await db.execute(select(Watchlist).where(Watchlist.watchlist_id == watchlist_id))).scalar_one_or_none()
     if wl is None:
@@ -333,6 +358,7 @@ async def delete_watchlist(
 async def evaluate_single_watchlist(
     watchlist_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_scope("write:watchlists")),
 ) -> WatchlistEvaluateResponse:
     wl = (await db.execute(select(Watchlist).where(Watchlist.watchlist_id == watchlist_id))).scalar_one_or_none()
     if wl is None:
@@ -375,10 +401,52 @@ async def list_watchlist_alerts(
     return [WatchlistAlertOut.model_validate(a) for a in alerts]
 
 
+@intelligence_router.get("/alerts/unread-count", response_model=UnreadAlertsCountResponse, tags=["watchlists"])
+async def get_unread_alerts_count(
+    user_ref: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> UnreadAlertsCountResponse:
+    """Return total & unread watchlist alert counts (including Wave 7 live signal alerts) for the Navbar badge."""
+    wl_stmt = select(Watchlist.watchlist_id)
+    if user_ref:
+        wl_stmt = wl_stmt.where(Watchlist.user_id == user_ref.strip())
+    wl_ids = list((await db.execute(wl_stmt)).scalars().all())
+    if not wl_ids:
+        return UnreadAlertsCountResponse(unread_count=0, total_alerts=0, signal_unread_count=0, watchlists_count=0)
+
+    row = (
+        await db.execute(
+            select(
+                func.count(WatchlistAlert.alert_id),
+                func.coalesce(func.sum(case((WatchlistAlert.is_read.is_(False), 1), else_=0)), 0),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                (WatchlistAlert.is_read.is_(False)) & (WatchlistAlert.entity_type == "SCRAPED_SIGNAL"),
+                                1,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ),
+            ).where(WatchlistAlert.watchlist_id.in_(wl_ids))
+        )
+    ).one()
+    return UnreadAlertsCountResponse(
+        unread_count=int(row[1] or 0),
+        total_alerts=int(row[0] or 0),
+        signal_unread_count=int(row[2] or 0),
+        watchlists_count=len(wl_ids),
+    )
+
+
 @intelligence_router.patch("/alerts/{alert_id}/read", response_model=WatchlistAlertOut, tags=["watchlists"])
 async def mark_alert_read(
     alert_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_scope("write:watchlists")),
 ) -> WatchlistAlertOut:
     alert = (
         await db.execute(select(WatchlistAlert).where(WatchlistAlert.alert_id == alert_id))

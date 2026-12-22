@@ -38,6 +38,8 @@ app.add_middleware(
     api_key_max_requests=settings.api_key_rate_limit_per_minute,
     window_seconds=60,
     enabled=settings.rate_limit_enabled,
+    trust_proxy_headers=settings.trust_proxy_headers,
+    trusted_proxy_ips=settings.trusted_proxy_ip_set,
 )
 app.add_middleware(ObservabilityMiddleware)
 

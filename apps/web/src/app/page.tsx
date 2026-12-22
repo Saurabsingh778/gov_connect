@@ -22,6 +22,9 @@ import type {
 } from "@/lib/types";
 import { formatInrCompact, statusBadgeClasses, toNumber } from "@/lib/format";
 import { IndiaStateMap } from "@/components/IndiaStateMap";
+import { LiveCivicPulse } from "@/components/LiveCivicPulse";
+import { StateIntelligenceDrawer } from "@/components/StateIntelligenceDrawer";
+import { SignalDetailDrawer } from "@/components/SignalDetailDrawer";
 import { TenderDetailDrawer } from "@/components/TenderDetailDrawer";
 import { ProjectDetailDrawer } from "@/components/ProjectDetailDrawer";
 
@@ -33,6 +36,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [activeStateName, setActiveStateName] = useState<string | null>(null);
+  const [activeSignalId, setActiveSignalId] = useState<string | null>(null);
   const [activeTenderId, setActiveTenderId] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
@@ -81,7 +86,7 @@ export default function DashboardPage() {
             Public-Data Intelligence Dashboard
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Live geospatial rollup of Indian public tenders, capital projects, entity graph links, and official directories.
+            Live geospatial rollup of Indian public tenders, capital projects, entity graph links, and real-time civic signals.
           </p>
         </div>
         <button
@@ -94,6 +99,9 @@ export default function DashboardPage() {
           Refresh Live Data
         </button>
       </div>
+
+      {/* Live Civic Pulse Breaking-Signals Strip */}
+      <LiveCivicPulse onSelectSignal={setActiveSignalId} />
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 flex items-start gap-3 text-sm text-rose-800">
@@ -196,7 +204,13 @@ export default function DashboardPage() {
       </div>
 
       {/* Interactive India Choropleth Map */}
-      {geoData && <IndiaStateMap regions={geoData.regions} cached={geoData.cached} />}
+      {geoData && (
+        <IndiaStateMap
+          regions={geoData.regions}
+          cached={geoData.cached}
+          onOpenStateIntelligence={setActiveStateName}
+        />
+      )}
 
       {/* Bottom Split: Top Projects & Recent Tenders */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -302,7 +316,20 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Slide-over Drawers */}
+      {/* Unified State Intelligence Slide-over Drawer */}
+      <StateIntelligenceDrawer
+        stateName={activeStateName}
+        onClose={() => setActiveStateName(null)}
+        onSelectTender={setActiveTenderId}
+        onSelectProject={setActiveProjectId}
+        onSelectSignal={setActiveSignalId}
+      />
+
+      {/* Entity Detail Slide-over Drawers (render above StateIntelligenceDrawer) */}
+      <SignalDetailDrawer
+        signalId={activeSignalId}
+        onClose={() => setActiveSignalId(null)}
+      />
       <TenderDetailDrawer
         tenderId={activeTenderId}
         onClose={() => setActiveTenderId(null)}

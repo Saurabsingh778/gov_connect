@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from services.connectors.base import BaseConnector
+from services.connectors.provenance import PROVENANCE_ESTIMATE, PROVENANCE_OFFICIAL
 from services.connectors.sdk import (
     CanaryReport,
     ConnectorManifest,
@@ -802,7 +803,9 @@ def ingest_public_money_flow(session: Any, feed_path: Path | None = None) -> dic
     from services.connectors.storage import archive_raw_bytes
 
     connector = UnionBudgetMoneyFlowConnector()
+    data_provenance = PROVENANCE_OFFICIAL if (feed_path and feed_path.exists()) else PROVENANCE_ESTIMATE
     payload = connector.fetch(feed_path=feed_path)
+    payload["data_provenance"] = data_provenance
     flows = connector.normalize(payload)
     canary = connector.validate_canary(flows)
     fill_rates = canary.field_fill_rates
@@ -1015,6 +1018,7 @@ def ingest_public_money_flow(session: Any, feed_path: Path | None = None) -> dic
     return {
         "status": "SUCCESS",
         "source_code": WAVE5_MANIFEST.source_code,
+        "data_provenance": data_provenance,
         "fiscal_years": len(FISCAL_YEAR_HEADLINES),
         "canary_fill_rates": fill_rates,
         "fiscal_flows_upserted": flows_upserted,

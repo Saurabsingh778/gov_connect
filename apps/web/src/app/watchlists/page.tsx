@@ -7,6 +7,7 @@ import {
   FileText,
   FolderKanban,
   Plus,
+  Radar,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -26,6 +27,9 @@ import type {
 import { formatDateTime } from "@/lib/format";
 import { TenderDetailDrawer } from "@/components/TenderDetailDrawer";
 import { ProjectDetailDrawer } from "@/components/ProjectDetailDrawer";
+import { SignalDetailDrawer } from "@/components/SignalDetailDrawer";
+
+type EntityScope = "ALL" | "TENDER" | "PROJECT" | "SCRAPED_SIGNAL";
 
 export default function WatchlistsPage() {
   const [watchlists, setWatchlists] = useState<WatchlistOut[]>([]);
@@ -40,7 +44,7 @@ export default function WatchlistsPage() {
 
   // Create form state
   const [name, setName] = useState("");
-  const [entityType, setEntityType] = useState<"ALL" | "TENDER" | "PROJECT">("ALL");
+  const [entityType, setEntityType] = useState<EntityScope>("ALL");
   const [keywords, setKeywords] = useState("");
   const [stateInput, setStateInput] = useState("");
   const [sectorInput, setSectorInput] = useState("");
@@ -49,6 +53,11 @@ export default function WatchlistsPage() {
 
   const [selectedTenderId, setSelectedTenderId] = useState<string | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [selectedSignalId, setSelectedSignalId] = useState<string | null>(null);
+
+  const notifyNavbar = () => {
+    window.dispatchEvent(new Event("govconnect:alerts-updated"));
+  };
 
   async function loadWatchlists(preferId?: string) {
     setLoading(true);
@@ -106,7 +115,9 @@ export default function WatchlistsPage() {
     setCreating(true);
     setError(null);
     try {
-      const filterQuery: WatchlistFilterQuery = { entity_type: entityType };
+      const filterQuery: WatchlistFilterQuery = {
+        entity_type: entityType as WatchlistFilterQuery["entity_type"],
+      };
       if (keywords.trim()) filterQuery.q = keywords.trim();
       if (stateInput.trim()) filterQuery.state = stateInput.trim();
       if (sectorInput.trim()) filterQuery.sector = sectorInput.trim();
@@ -127,6 +138,7 @@ export default function WatchlistsPage() {
       await loadWatchlists(created.watchlist_id);
       const freshAlerts = await fetchWatchlistAlerts(created.watchlist_id, unreadOnly);
       setAlerts(freshAlerts);
+      notifyNavbar();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to create watchlist");
     } finally {
@@ -144,6 +156,7 @@ export default function WatchlistsPage() {
         const freshAlerts = await fetchWatchlistAlerts(id, unreadOnly);
         setAlerts(freshAlerts);
       }
+      notifyNavbar();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Evaluation failed");
     } finally {
@@ -157,6 +170,7 @@ export default function WatchlistsPage() {
     try {
       await deleteWatchlist(id);
       await loadWatchlists();
+      notifyNavbar();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Delete failed");
     } finally {
@@ -178,6 +192,7 @@ export default function WatchlistsPage() {
             : w
         )
       );
+      notifyNavbar();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to mark alert read");
     }
@@ -190,13 +205,13 @@ export default function WatchlistsPage() {
       <div>
         <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold ring-1 ring-indigo-200 mb-2">
           <Bell className="h-3.5 w-3.5" />
-          Smart Watchlists &amp; Alerts
+          Smart Watchlists &amp; Auto-Alerts (Tenders · Projects · Wave 7 Live Signals)
         </div>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
           Automated Public-Data Monitoring
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Save multi-facet filters on Indian states, sectors, keywords, and minimum budget thresholds to receive deduplicated alerts whenever matching tenders or projects appear.
+          Save multi-facet filters on Indian states, sectors, keywords, and minimum budget thresholds to receive deduplicated alerts whenever matching tenders, projects, or live Wave 7 scraped signals (PIB, CAG, PRS, RBI, GeM) arrive.
         </p>
       </div>
 
@@ -228,7 +243,7 @@ export default function WatchlistsPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Assam Road Tenders or Water Projects > ₹500 Cr"
+                  placeholder="e.g. CAG Audit Red-Flags or UP Infrastructure > ₹500 Cr"
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -239,10 +254,11 @@ export default function WatchlistsPage() {
                 </label>
                 <select
                   value={entityType}
-                  onChange={(e) => setEntityType(e.target.value as "ALL" | "TENDER" | "PROJECT")}
+                  onChange={(e) => setEntityType(e.target.value as EntityScope)}
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="ALL">Tenders &amp; Projects</option>
+                  <option value="ALL">All (Tenders, Projects &amp; Live Signals)</option>
+                  <option value="SCRAPED_SIGNAL">Live Scraped Signals Only</option>
                   <option value="TENDER">Tenders Only</option>
                   <option value="PROJECT">Projects Only</option>
                 </select>
@@ -256,7 +272,7 @@ export default function WatchlistsPage() {
                   type="text"
                   value={stateInput}
                   onChange={(e) => setStateInput(e.target.value)}
-                  placeholder="e.g. Assam, Tamil Nadu"
+                  placeholder="e.g. Uttar Pradesh, Assam, Tamil Nadu"
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -269,7 +285,7 @@ export default function WatchlistsPage() {
                   type="text"
                   value={keywords}
                   onChange={(e) => setKeywords(e.target.value)}
-                  placeholder="e.g. water, road, solar"
+                  placeholder="e.g. cabinet, audit, railway, solar"
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -291,13 +307,13 @@ export default function WatchlistsPage() {
 
               <div className="sm:col-span-2">
                 <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                  Project Sector (optional)
+                  Sector / Ministry / Tag (optional)
                 </label>
                 <input
                   type="text"
                   value={sectorInput}
                   onChange={(e) => setSectorInput(e.target.value)}
-                  placeholder="e.g. Water, Transport, Energy, Health"
+                  placeholder="e.g. Water, Railways, Health, AUDIT_RED_FLAG"
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -323,7 +339,7 @@ export default function WatchlistsPage() {
               <p className="text-xs text-slate-500 animate-pulse">Loading watchlists...</p>
             ) : watchlists.length === 0 ? (
               <p className="text-xs text-slate-500 py-4 text-center">
-                No watchlists yet. Create your first rule above to scan live tenders and projects.
+                No watchlists yet. Create your first rule above to scan live tenders, projects, and scraped signals.
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -371,7 +387,7 @@ export default function WatchlistsPage() {
 
                         <div className="flex items-center gap-1 shrink-0">
                           {wl.unread_alerts > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">
                               {wl.unread_alerts} new
                             </span>
                           )}
@@ -427,8 +443,8 @@ export default function WatchlistsPage() {
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 {activeWatchlist
-                  ? `${alerts.length} alerts shown · Click any alert to inspect full provenance and diffs`
-                  : "Select or create a watchlist on the left to inspect matched tenders and projects."}
+                  ? `${alerts.length} alerts shown · Click any alert to inspect full provenance, entity graph, or diffs`
+                  : "Select or create a watchlist on the left to inspect matched tenders, projects, and live scraped signals."}
               </p>
             </div>
 
@@ -451,7 +467,7 @@ export default function WatchlistsPage() {
             </p>
           ) : !activeWatchlist ? (
             <div className="py-12 text-center text-sm text-slate-400">
-              Create a watchlist to start tracking live public procurement and capital projects.
+              Create a watchlist to start tracking live public procurement, capital projects, and Wave 7 civic signals.
             </div>
           ) : alerts.length === 0 ? (
             <div className="py-12 text-center text-sm text-slate-400">
@@ -459,58 +475,64 @@ export default function WatchlistsPage() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {alerts.map((alert) => (
-                <div
-                  key={alert.alert_id}
-                  onClick={() => {
-                    if (alert.entity_type === "TENDER") setSelectedTenderId(alert.entity_id);
-                    if (alert.entity_type === "PROJECT") setSelectedProjectId(alert.entity_id);
-                    void handleMarkRead(alert);
-                  }}
-                  className={`py-3.5 px-3 -mx-3 rounded-xl flex items-start justify-between gap-4 cursor-pointer transition-colors ${
-                    alert.is_read ? "hover:bg-slate-50" : "bg-indigo-50/40 hover:bg-indigo-50/70"
-                  }`}
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {!alert.is_read && (
-                        <span className="h-2 w-2 rounded-full bg-indigo-600 shrink-0" />
-                      )}
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">
-                        {alert.entity_type === "TENDER" ? (
-                          <FileText className="h-3 w-3 text-indigo-600" />
-                        ) : (
-                          <FolderKanban className="h-3 w-3 text-emerald-600" />
+              {alerts.map((alert) => {
+                const isSignal = alert.entity_type === "SCRAPED_SIGNAL";
+                return (
+                  <div
+                    key={alert.alert_id}
+                    onClick={() => {
+                      if (alert.entity_type === "TENDER") setSelectedTenderId(alert.entity_id);
+                      if (alert.entity_type === "PROJECT") setSelectedProjectId(alert.entity_id);
+                      if (isSignal) setSelectedSignalId(alert.entity_id);
+                      void handleMarkRead(alert);
+                    }}
+                    className={`py-3.5 px-3 -mx-3 rounded-xl flex items-start justify-between gap-4 cursor-pointer transition-colors ${
+                      alert.is_read ? "hover:bg-slate-50" : "bg-indigo-50/40 hover:bg-indigo-50/70"
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {!alert.is_read && (
+                          <span className="h-2 w-2 rounded-full bg-rose-600 shrink-0" />
                         )}
-                        {alert.entity_type}
-                      </span>
-                      <span className="text-[11px] font-medium text-indigo-700">
-                        {alert.match_reason}
-                      </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">
+                          {alert.entity_type === "TENDER" ? (
+                            <FileText className="h-3 w-3 text-indigo-600" />
+                          ) : isSignal ? (
+                            <Radar className="h-3 w-3 text-violet-600" />
+                          ) : (
+                            <FolderKanban className="h-3 w-3 text-emerald-600" />
+                          )}
+                          {isSignal ? "LIVE SIGNAL" : alert.entity_type}
+                        </span>
+                        <span className="text-[11px] font-medium text-indigo-700">
+                          {alert.match_reason}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-slate-900 leading-snug">
+                        {alert.entity_title}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Detected: {formatDateTime(alert.created_at)}
+                      </p>
                     </div>
-                    <p className="text-sm font-semibold text-slate-900 leading-snug">
-                      {alert.entity_title}
-                    </p>
-                    <p className="text-[11px] text-slate-400">
-                      Detected: {formatDateTime(alert.created_at)}
-                    </p>
-                  </div>
 
-                  {!alert.is_read && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleMarkRead(alert);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-600 hover:text-indigo-700 hover:border-indigo-300 shrink-0"
-                    >
-                      <Check className="h-3 w-3" />
-                      Mark Read
-                    </button>
-                  )}
-                </div>
-              ))}
+                    {!alert.is_read && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleMarkRead(alert);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-600 hover:text-indigo-700 hover:border-indigo-300 shrink-0"
+                      >
+                        <Check className="h-3 w-3" />
+                        Mark Read
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -518,6 +540,7 @@ export default function WatchlistsPage() {
 
       <TenderDetailDrawer tenderId={selectedTenderId} onClose={() => setSelectedTenderId(null)} />
       <ProjectDetailDrawer projectId={selectedProjectId} onClose={() => setSelectedProjectId(null)} />
+      <SignalDetailDrawer signalId={selectedSignalId} onClose={() => setSelectedSignalId(null)} />
     </div>
   );
 }

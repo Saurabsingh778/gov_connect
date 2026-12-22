@@ -16,6 +16,9 @@ AVAILABLE_SCOPES: tuple[str, ...] = (
     "read:exports",
     "read:intelligence",
     "write:watchlists",
+    "write:scrapers",
+    "write:webhooks",
+    "admin:keys",
 )
 
 DEFAULT_DEVELOPER_SCOPES: list[str] = [

@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import time
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger("govconnect.scheduler")
@@ -39,7 +41,7 @@ def get_tier_steps(tier: str) -> list[str]:
 def _execute_step(step: str) -> dict[str, Any]:
     """Invoke a single pipeline step lazily so unit tests can import without DB deps."""
     from services.connectors.db_utils import SessionLocal
-    from services.connectors.run_pipeline import cmd_seed_sources, cmd_wave1, cmd_wave2, cmd_wave3, cmd_wave5, cmd_wave6, cmd_wave7
+    from services.connectors.run_pipeline import cmd_seed_sources, cmd_wave1, cmd_wave2, cmd_wave3, cmd_wave5, cmd_wave6
     from services.connectors.wave4.state_ocds_connector import ingest_multistate_tenders
     from services.diff_engine import run_phase2 as phase2_mod
     from services.intelligence import run_phase5 as phase5_mod
@@ -57,8 +59,11 @@ def _execute_step(step: str) -> dict[str, Any]:
         cmd_wave3()
         return {"step": "wave3", "ok": True}
     if step == "wave4":
+        env_feed = (os.getenv("WAVE4_FEED_FILE") or "").strip()
+        feed_path = Path(env_feed) if env_feed else None
         with SessionLocal() as session:
-            return ingest_multistate_tenders(session)
+            # Scheduled runs must never load hand-written sample bootstrap tenders
+            return ingest_multistate_tenders(session, feed_path=feed_path, allow_sample=False)
     if step == "wave5":
         cmd_wave5()
         return {"step": "wave5", "ok": True}
@@ -66,8 +71,12 @@ def _execute_step(step: str) -> dict[str, Any]:
         cmd_wave6()
         return {"step": "wave6", "ok": True}
     if step == "wave7":
-        cmd_wave7()
-        return {"step": "wave7", "ok": True}
+        from services.scrapers.portals import run_live_scraper
+
+        with SessionLocal() as session:
+            # Scheduled live scrapes must never persist hardcoded fallback headlines
+            results = run_live_scraper(session, scraper_code="all", max_items=20, allow_sample=False)
+        return {"step": "wave7", "ok": True, "runs": results}
     if step == "phase2":
         phase2_mod.main()
         return {"step": "phase2", "ok": True}

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ProvenanceBadge, type DataProvenance } from "@/components/ProvenanceBadge";
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -64,6 +65,7 @@ interface WorkforceOverview {
   group_breakdown: GroupStrengthSummary[];
   top_vacant_entities: WorkforceStrengthItem[];
   top_filled_entities: WorkforceStrengthItem[];
+  data_provenance?: DataProvenance;
 }
 
 interface PayPensionOutflowItem {
@@ -352,9 +354,12 @@ export default function WorkforcePage() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-1">
-            <Users className="h-3.5 w-3.5" />
-            Phase 8 · Public Workforce &amp; Establishment Intelligence
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600">
+              <Users className="h-3.5 w-3.5" />
+              Phase 8 · Public Workforce &amp; Establishment Intelligence
+            </div>
+            <ProvenanceBadge provenance={overview?.data_provenance || "ESTIMATE"} size="sm" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             Public Employee Strength, Pay &amp; Postings

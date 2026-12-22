@@ -7,6 +7,7 @@ import { fetchTenders } from "@/lib/api";
 import type { PaginatedResponse, TenderOut } from "@/lib/types";
 import { formatDate, formatInrCompact, statusBadgeClasses } from "@/lib/format";
 import { TenderDetailDrawer } from "@/components/TenderDetailDrawer";
+import { ProvenanceBadge } from "@/components/ProvenanceBadge";
 
 function TendersExplorerContent() {
   const searchParams = useSearchParams();
@@ -210,9 +211,12 @@ function TendersExplorerContent() {
                   >
                     <td className="px-4 py-3 max-w-md">
                       <p className="font-medium text-slate-900 line-clamp-2">{t.title}</p>
-                      <p className="text-[11px] font-mono text-indigo-600 mt-0.5">
-                        {t.official_ref_no}
-                      </p>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        <p className="text-[11px] font-mono text-indigo-600">
+                          {t.official_ref_no}
+                        </p>
+                        <ProvenanceBadge provenance={(t as TenderOut & { data_provenance?: string }).data_provenance} />
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600 max-w-xs truncate">
                       {t.department_name || "—"}

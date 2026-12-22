@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { ProvenanceBadge, type DataProvenance } from "@/components/ProvenanceBadge";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -41,6 +42,7 @@ interface OverviewData {
   earnings_breakdown: FiscalFlowItem[];
   borrowing_breakdown: FiscalFlowItem[];
   expenditure_breakdown: FiscalFlowItem[];
+  data_provenance?: DataProvenance;
 }
 
 interface DrilldownNode {
@@ -430,10 +432,13 @@ export default function MoneyFlowPage() {
         {/* Header */}
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-              <span>Phase 7.2 Deep Fiscal Ledger</span>
-              <span>•</span>
-              <span>10-Year Series (FY2017-18 – FY2026-27)</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                <span>Phase 7.2 Deep Fiscal Ledger</span>
+                <span>•</span>
+                <span>10-Year Series (FY2017-18 – FY2026-27)</span>
+              </div>
+              <ProvenanceBadge provenance={overview?.data_provenance || "ESTIMATE"} size="sm" />
             </div>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Follow the Rupee — Deep Public Money Flow Explorer

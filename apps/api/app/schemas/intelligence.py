@@ -94,6 +94,13 @@ class WatchlistEvaluateResponse(BaseModel):
     unread_alerts: int
 
 
+class UnreadAlertsCountResponse(BaseModel):
+    unread_count: int
+    total_alerts: int
+    signal_unread_count: int = 0
+    watchlists_count: int = 0
+
+
 class AnalyticsBucket(BaseModel):
     label: str
     count: int

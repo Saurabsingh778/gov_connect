@@ -27,6 +27,11 @@ from decimal import Decimal
 from email.utils import parsedate_to_datetime
 from typing import Any
 
+from services.connectors.provenance import (
+    PROVENANCE_OFFICIAL,
+    PROVENANCE_SAMPLE,
+    classify_signal_provenance,
+)
 from services.doc_intel.geo_extractor import extract_indian_state
 from services.doc_intel.pii_scrubber import scrub_text
 from services.scrapers.translator import build_bilingual_metadata
@@ -377,6 +382,7 @@ def persist_scraped_batch(
     items_new = 0
     items_updated = 0
     links_created = 0
+    persisted_signals: list[ScrapedSignal] = []
 
     def _add_link(from_id: uuid.UUID, to_type: str, to_id: uuid.UUID, relation: str, conf: float = 0.9) -> None:
         nonlocal links_created
@@ -430,16 +436,24 @@ def persist_scraped_batch(
                 published_at=it.published_at,
                 source_url=it.source_url,
                 content_hash=content_hash,
-                raw_metadata_json={**it.metadata, "mode": mode},
+                raw_metadata_json={
+                    **it.metadata,
+                    "mode": mode,
+                    "data_provenance": classify_signal_provenance(
+                        {**it.metadata, "mode": mode}, external_id=it.external_id
+                    ),
+                },
                 source_doc_id=raw_doc.doc_id,
                 department_id=dept_id,
             )
             session.add(sig)
             session.flush()
             signal_id = sig.signal_id
+            persisted_signals.append(sig)
             items_new += 1
         else:
             signal_id = existing.signal_id
+            persisted_signals.append(existing)
             existing_meta = dict(existing.raw_metadata_json or {})
             needs_bilingual = "title_en" not in existing_meta or "title_hi" not in existing_meta
             if existing.content_hash != content_hash or needs_bilingual:
@@ -447,7 +461,11 @@ def persist_scraped_batch(
                 existing.summary = it.summary
                 existing.amount_inr = it.amount_inr
                 existing.content_hash = content_hash
-                existing.raw_metadata_json = {**existing_meta, **it.metadata, "mode": mode}
+                merged_meta = {**existing_meta, **it.metadata, "mode": mode}
+                merged_meta["data_provenance"] = classify_signal_provenance(
+                    merged_meta, external_id=it.external_id
+                )
+                existing.raw_metadata_json = merged_meta
                 items_updated += 1
 
         if dept_id:
@@ -468,7 +486,10 @@ def persist_scraped_batch(
                 _add_link(signal_id, "FISCAL_FLOW", flow_id, "IMPACTS_FISCAL_FLOW", 0.85)
                 break
 
-    status = "SUCCESS" if scrubbed_items else "DEGRADED"
+    if mode == "LIVE_FAILED":
+        status = "FAILED"
+    else:
+        status = "SUCCESS" if scrubbed_items else "DEGRADED"
     run_row = ScraperRun(
         run_id=uuid.uuid4(),
         scraper_code=scraper_code,
@@ -492,15 +513,27 @@ def persist_scraped_batch(
     )
     session.commit()
 
+    watchlist_alerts_created = 0
+    if persisted_signals:
+        try:
+            from services.intelligence.watchlist_engine import evaluate_signals_against_watchlists
+
+            wl_stats = evaluate_signals_against_watchlists(session, persisted_signals)
+            watchlist_alerts_created = int(wl_stats.get("new_alerts_created", 0))
+        except Exception:
+            watchlist_alerts_created = 0
+
     return {
         "scraper_code": scraper_code,
         "mode": mode,
+        "data_provenance": PROVENANCE_SAMPLE if mode == "FALLBACK_CACHE" else PROVENANCE_OFFICIAL,
         "status": status,
         "http_status": http_status,
         "items_fetched": len(scrubbed_items),
         "items_new": items_new,
         "items_updated": items_updated,
         "entity_links_created": links_created,
+        "watchlist_alerts_created": watchlist_alerts_created,
         "duration_ms": duration_ms,
         "error_message": error_message,
     }

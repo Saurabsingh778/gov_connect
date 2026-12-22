@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { getApiAuthHeaders, getStoredApiKey, saveStoredApiKey } from "@/components/apiAuth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -46,6 +47,9 @@ const ALL_SCOPES = [
   "read:exports",
   "read:intelligence",
   "write:watchlists",
+  "write:scrapers",
+  "write:webhooks",
+  "admin:keys",
 ];
 
 export default function DeveloperPage() {
@@ -70,6 +74,8 @@ export default function DeveloperPage() {
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
   const [creatingKey, setCreatingKey] = useState(false);
+  const [adminKeyInput, setAdminKeyInput] = useState("");
+  const [authSavedToast, setAuthSavedToast] = useState(false);
 
   // Connector SDK Catalog state
   const [connectors, setConnectors] = useState<ConnectorPlugin[]>([]);
@@ -81,7 +87,7 @@ export default function DeveloperPage() {
     setError(null);
     try {
       const [keysRes, connRes] = await Promise.all([
-        fetch(`${API_BASE}/developer/keys`),
+        fetch(`${API_BASE}/developer/keys`, { headers: getApiAuthHeaders() }),
         fetch(`${API_BASE}/developer/connectors`),
       ]);
       if (keysRes.ok) {
@@ -98,6 +104,7 @@ export default function DeveloperPage() {
   }
 
   useEffect(() => {
+    setAdminKeyInput(getStoredApiKey());
     void loadDeveloperData();
   }, []);
 
@@ -134,7 +141,7 @@ export default function DeveloperPage() {
     try {
       const res = await fetch(`${API_BASE}/developer/keys`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getApiAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           name: keyName.trim(),
           owner_email: ownerEmail.trim() || null,
@@ -159,7 +166,7 @@ export default function DeveloperPage() {
 
   async function handleRevokeKey(keyId: string) {
     try {
-      const res = await fetch(`${API_BASE}/developer/keys/${keyId}`, { method: "DELETE" });
+      const res = await fetch(`${API_BASE}/developer/keys/${keyId}`, { method: "DELETE", headers: getApiAuthHeaders() });
       if (res.ok) {
         setKeys((prev) => prev.filter((k) => k.key_id !== keyId));
       }
@@ -292,6 +299,39 @@ export default function DeveloperPage() {
               {t("devKeysHeading")}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">{t("devKeysDesc")}</p>
+          </div>
+
+          {/* Active API / Admin Key Bar */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                Active API / Admin Key (sent as X-API-Key for key &amp; scraper actions)
+              </label>
+              {authSavedToast && (
+                <span className="text-[11px] font-semibold text-emerald-700">Saved</span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="password"
+                value={adminKeyInput}
+                onChange={(e) => setAdminKeyInput(e.target.value)}
+                placeholder="Paste ADMIN_API_KEY or gc_live_... key"
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono text-slate-800 focus:border-indigo-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  saveStoredApiKey(adminKeyInput);
+                  setAuthSavedToast(true);
+                  setTimeout(() => setAuthSavedToast(false), 2000);
+                  void loadDeveloperData();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+              >
+                Use Key
+              </button>
+            </div>
           </div>
 
           {newlyCreatedKey && (

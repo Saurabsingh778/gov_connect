@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -35,6 +36,7 @@ class WorkforceStrengthOut(BaseModel):
     pay_and_allowances_inr: Decimal | None = None
     as_of_date: date | None = None
     notes: str | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 
 class PayPensionOutflowOut(BaseModel):
@@ -55,6 +57,7 @@ class PayPensionOutflowOut(BaseModel):
     per_capita_annual_inr: Decimal | None = None
     estimate_type: str
     notes: str | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 
 class PayPensionTrendPoint(BaseModel):
@@ -79,6 +82,7 @@ class PayPensionResponse(BaseModel):
     combined_share_of_rev_exp_pct: float
     components: list[PayPensionOutflowOut]
     trend: list[PayPensionTrendPoint]
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 
 class PostingCircularOut(BaseModel):
@@ -101,6 +105,7 @@ class PostingCircularOut(BaseModel):
     department_id: uuid.UUID | None = None
     source_url: str | None = None
     entity_links_count: int = 0
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 
 class NodalOfficerOut(BaseModel):
@@ -139,6 +144,7 @@ class WorkforceOverviewResponse(BaseModel):
     group_breakdown: list[GroupStrengthSummary]
     top_vacant_entities: list[WorkforceStrengthOut]
     top_filled_entities: list[WorkforceStrengthOut]
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 
 class WorkforceComparisonItem(BaseModel):

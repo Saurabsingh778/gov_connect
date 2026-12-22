@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -11,11 +13,29 @@ from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.developer import serialize_records_to_csv
-from app.db.models import EntityLink, ScrapedSignal, ScraperRun
+from app.db.models import (
+    Department,
+    EntityLink,
+    FiscalFlow,
+    GeoRegion,
+    ScrapedSignal,
+    ScraperRun,
+    Tender,
+    WorkforceStrength,
+)
+from app.core.auth import AuthPrincipal, enforce_optional_key_scope, require_scope
+from app.core.config import settings
 from app.db.session import get_db
+from services.connectors.provenance import PROVENANCE_SAMPLE, classify_signal_provenance
 from app.schemas.api import PaginatedResponse
 from app.schemas.scrapers import (
     BatchTranslateResponse,
+    LinkedFiscalFlowOut,
+    LinkedTenderOut,
+    LinkedWorkforceGroupOut,
+    LinkedWorkforceSummaryOut,
+    ResolvedEntityLinkOut,
+    ScrapedSignalDetailOut,
     ScrapedSignalOut,
     ScraperCardStatus,
     ScraperRunOut,
@@ -108,6 +128,8 @@ async def trigger_live_scrape(
         description="Scraper code (pib_press_releases, rbi_press_releases, cag_audit_reports, dopt_pesb_postings, cppp_gem_tenders, prs_parliament_bills, gazette_sc_notices, or 'all')",
     ),
     max_items: int = Query(default=20, ge=1, le=50),
+    allow_sample: bool | None = Query(default=None, description="Allow offline sample fallback (always blocked in production)"),
+    _principal: AuthPrincipal = Depends(require_scope("write:scrapers")),
 ) -> TriggerScrapeResponse:
     """Trigger a live scrape right now from Mission Control and persist new signals + entity_links."""
     normalized = scraper_code.strip().lower()
@@ -119,7 +141,7 @@ async def trigger_live_scrape(
 
     def _run_sync() -> list[dict]:
         with SessionLocal() as sync_session:
-            return run_live_scraper(sync_session, scraper_code=normalized, max_items=max_items)
+            return run_live_scraper(sync_session, scraper_code=normalized, max_items=max_items, allow_sample=allow_sample)
 
     results = await run_in_threadpool(_run_sync)
     return TriggerScrapeResponse(
@@ -128,6 +150,7 @@ async def trigger_live_scrape(
         total_items_fetched=sum(int(r.get("items_fetched", 0)) for r in results),
         total_items_new=sum(int(r.get("items_new", 0)) for r in results),
         total_entity_links_created=sum(int(r.get("entity_links_created", 0)) for r in results),
+        total_watchlist_alerts_created=sum(int(r.get("watchlist_alerts_created", 0)) for r in results),
         results=results,
     )
 
@@ -136,6 +159,7 @@ async def trigger_live_scrape(
 async def translate_scraped_signal(
     payload: TranslateSignalRequest,
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_scope("write:scrapers")),
 ) -> TranslateSignalResponse:
     """Translate a scraped signal (or arbitrary civic text) between Hindi and English and cache it on the signal."""
     if payload.signal_id is not None:
@@ -211,6 +235,7 @@ async def translate_signals_batch(
     target_lang: Literal["en", "hi"] = Query(default="en"),
     limit: int = Query(default=40, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
+    _principal: AuthPrincipal = Depends(require_scope("write:scrapers")),
 ) -> BatchTranslateResponse:
     """Batch-translate stored scraped signals into English or Hindi (persisting cached translations)."""
     rows = (
@@ -276,6 +301,7 @@ async def list_scraped_signals(
     severity: str | None = Query(default=None),
     state: str | None = Query(default=None),
     q: str | None = Query(default=None),
+    include_samples: bool | None = Query(default=None, description="Include SAMPLE fallback rows (ignored in production)"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=30, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
@@ -363,10 +389,332 @@ async def list_scraped_signals(
                 content_hash=r.content_hash,
                 raw_metadata_json=meta,
                 scraped_at=r.scraped_at,
+                data_provenance=classify_signal_provenance(meta, external_id=r.external_id),
                 entity_links_count=link_counts.get(r.signal_id, 0),
             )
         )
+    effective_include_samples = False if settings.is_production else (settings.samples_allowed if include_samples is None else include_samples)
+    if not effective_include_samples:
+        items = [it for it in items if it.data_provenance != PROVENANCE_SAMPLE]
+        total = len(items)
     return PaginatedResponse[ScrapedSignalOut](total=total, page=page, page_size=page_size, items=items)
+
+
+
+
+def _ministry_search_tokens(ministry: str | None, title: str | None) -> list[str]:
+    """Extract normalized ministry/domain tokens for cross-wiring signals to fiscal_flows & workforce."""
+    raw = f"{ministry or ''} {title or ''}".lower()
+    domain_map: list[tuple[tuple[str, ...], str]] = [
+        (("railway", "railways", "kavach", "train"), "railway"),
+        (("defence", "defense", "army", "navy", "air force", "drdo", "bel"), "defence"),
+        (("road transport", "highway", "nhai", "bharatmala", "morth", "expressway"), "road"),
+        (("finance", "tax", "gst", "cbdt", "cbic", "rbi", "g-sec", "treasury", "borrowing", "devolution", "budget"), "finance"),
+        (("home affairs", "police", "bsf", "crpf", "cisf", "internal security"), "home"),
+        (("health", "aiims", "hospital", "medical", "icmr", "ventilator"), "health"),
+        (("education", "university", "iit", "ugc", "school"), "education"),
+        (("agriculture", "farmer", "kisan", "fertiliser", "fertilizer", "crop"), "agriculture"),
+        (("power", "energy", "solar", "renewable", "ntpc", "grid", "mnre"), "power"),
+        (("electronics", "it", "digital", "dpdp", "semiconductor", "meity", "telecom"), "electronics"),
+        (("rural", "panchayat", "mgnrega", "gram"), "rural"),
+        (("housing", "urban", "metro", "smart city"), "urban"),
+        (("water", "jal", "river", "sanitation", "irrigation"), "jal"),
+        (("shipping", "maritime", "port", "coastal"), "port"),
+        (("personnel", "dopt", "pesb", "upsc", "civil service", "ias", "ips"), "personnel"),
+    ]
+    tokens: list[str] = []
+    for triggers, canonical in domain_map:
+        if any(t in raw for t in triggers):
+            tokens.append(canonical)
+    if ministry:
+        cleaned = (
+            ministry.lower()
+            .replace("ministry of ", "")
+            .replace("department of ", "")
+            .replace("government of india", "")
+            .strip()
+        )
+        for word in cleaned.split():
+            w = word.strip("(),.-")
+            if len(w) >= 4 and w not in ("india", "board", "press", "bureau", "central", "public", "portal", "official"):
+                if w not in tokens:
+                    tokens.append(w)
+    return tokens[:5]
+
+
+@scrapers_router.get(
+    "/scrapers/signals/{signal_id}/detail",
+    response_model=ScrapedSignalDetailOut,
+    tags=["scrapers"],
+)
+async def get_scraped_signal_detail(
+    signal_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> ScrapedSignalDetailOut:
+    """Return full cross-wired intelligence for a live signal: Ministry budget, workforce strength, tenders & bilingual text."""
+    row = await db.get(ScrapedSignal, signal_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Scraped signal not found")
+
+    meta = dict(row.raw_metadata_json or {})
+    if "title_en" not in meta or "title_hi" not in meta:
+        bilingual = build_bilingual_metadata(
+            row.title,
+            row.summary,
+            allow_live_hi_to_en=False,
+            allow_live_en_to_hi=False,
+        )
+        meta = {**bilingual, **meta}
+    src_lang: Literal["en", "hi"] = "hi" if meta.get("source_lang") == "hi" else detect_script_language(row.title)
+
+    # 1. Entity Graph Links + Human-readable target labels
+    link_rows = (
+        await db.execute(
+            select(EntityLink).where(or_(EntityLink.from_id == signal_id, EntityLink.to_id == signal_id))
+        )
+    ).scalars().all()
+
+    dept_ids = {lk.to_id for lk in link_rows if lk.to_type == "DEPARTMENT"}
+    geo_ids = {lk.to_id for lk in link_rows if lk.to_type == "GEO_REGION"}
+    linked_flow_ids = {lk.to_id for lk in link_rows if lk.to_type == "FISCAL_FLOW"}
+
+    label_map: dict[uuid.UUID, str] = {}
+    if dept_ids:
+        for d in (await db.execute(select(Department).where(Department.department_id.in_(dept_ids)))).scalars().all():
+            label_map[d.department_id] = d.name
+    if geo_ids:
+        for g in (await db.execute(select(GeoRegion).where(GeoRegion.region_id.in_(geo_ids)))).scalars().all():
+            label_map[g.region_id] = g.name
+
+    explicit_flows: list[FiscalFlow] = []
+    if linked_flow_ids:
+        explicit_flows = list(
+            (await db.execute(select(FiscalFlow).where(FiscalFlow.flow_id.in_(linked_flow_ids)))).scalars().all()
+        )
+        for fl in explicit_flows:
+            label_map[fl.flow_id] = f"{fl.category} ({fl.fiscal_year})"
+
+    resolved_links = [
+        ResolvedEntityLinkOut(
+            link_id=lk.link_id,
+            from_type=lk.from_type,
+            from_id=lk.from_id,
+            to_type=lk.to_type,
+            to_id=lk.to_id,
+            relation_type=lk.relation_type,
+            confidence_score=lk.confidence_score,
+            target_label=label_map.get(lk.to_id if lk.from_id == signal_id else lk.from_id),
+        )
+        for lk in link_rows
+    ]
+
+    # 2. Linked Ministry Budget (fiscal_flows)
+    tokens = _ministry_search_tokens(row.ministry_or_agency, meta.get("title_en") or row.title)
+    flows_out: list[LinkedFiscalFlowOut] = []
+    seen_flow_ids: set[uuid.UUID] = set()
+
+    for fl in explicit_flows:
+        seen_flow_ids.add(fl.flow_id)
+        flows_out.append(
+            LinkedFiscalFlowOut(
+                flow_id=fl.flow_id,
+                fiscal_year=fl.fiscal_year,
+                flow_stage=fl.flow_stage,
+                category=fl.category,
+                sub_category=fl.sub_category,
+                ministry_name=fl.ministry_name,
+                demand_no=fl.demand_no,
+                major_head_code=fl.major_head_code,
+                account_type=fl.account_type,
+                amount_inr=fl.amount_inr,
+                budget_estimate_inr=fl.budget_estimate_inr,
+                revised_estimate_inr=fl.revised_estimate_inr,
+                share_pct=fl.share_pct,
+                link_source="ENTITY_GRAPH",
+            )
+        )
+
+    if tokens:
+        token_clauses = [
+            or_(
+                FiscalFlow.ministry_name.ilike(f"%{tok}%"),
+                FiscalFlow.category.ilike(f"%{tok}%"),
+                FiscalFlow.sub_category.ilike(f"%{tok}%"),
+            )
+            for tok in tokens
+        ]
+        matched_flows = (
+            await db.execute(
+                select(FiscalFlow)
+                .where(
+                    FiscalFlow.fiscal_year == "FY2026-27",
+                    FiscalFlow.period == "ANNUAL",
+                    or_(*token_clauses),
+                )
+                .order_by(FiscalFlow.depth_level.asc(), FiscalFlow.amount_inr.desc())
+                .limit(10)
+            )
+        ).scalars().all()
+        for fl in matched_flows:
+            if fl.flow_id in seen_flow_ids:
+                continue
+            seen_flow_ids.add(fl.flow_id)
+            flows_out.append(
+                LinkedFiscalFlowOut(
+                    flow_id=fl.flow_id,
+                    fiscal_year=fl.fiscal_year,
+                    flow_stage=fl.flow_stage,
+                    category=fl.category,
+                    sub_category=fl.sub_category,
+                    ministry_name=fl.ministry_name,
+                    demand_no=fl.demand_no,
+                    major_head_code=fl.major_head_code,
+                    account_type=fl.account_type,
+                    amount_inr=fl.amount_inr,
+                    budget_estimate_inr=fl.budget_estimate_inr,
+                    revised_estimate_inr=fl.revised_estimate_inr,
+                    share_pct=fl.share_pct,
+                    link_source="MINISTRY_MATCH",
+                )
+            )
+            if len(flows_out) >= 6:
+                break
+
+    # 3. Linked Workforce Strength (Phase 8)
+    workforce_out: LinkedWorkforceSummaryOut | None = None
+    wf_rows: list[WorkforceStrength] = []
+    if tokens:
+        wf_clauses = [
+            or_(
+                WorkforceStrength.ministry_or_state.ilike(f"%{tok}%"),
+                WorkforceStrength.department_name.ilike(f"%{tok}%"),
+            )
+            for tok in tokens
+        ]
+        wf_rows = list(
+            (
+                await db.execute(
+                    select(WorkforceStrength)
+                    .where(WorkforceStrength.fiscal_year == "FY2026-27", or_(*wf_clauses))
+                    .order_by(WorkforceStrength.sanctioned_strength.desc())
+                    .limit(12)
+                )
+            ).scalars().all()
+        )
+    if not wf_rows and row.state:
+        wf_rows = list(
+            (
+                await db.execute(
+                    select(WorkforceStrength)
+                    .where(
+                        WorkforceStrength.fiscal_year == "FY2026-27",
+                        WorkforceStrength.ministry_or_state.ilike(f"%{row.state.strip()}%"),
+                    )
+                    .order_by(WorkforceStrength.sanctioned_strength.desc())
+                    .limit(12)
+                )
+            ).scalars().all()
+        )
+
+    if wf_rows:
+        primary_entity = wf_rows[0].ministry_or_state
+        entity_rows = [w for w in wf_rows if w.ministry_or_state == primary_entity]
+        tot_sanc = sum(w.sanctioned_strength for w in entity_rows)
+        tot_fill = sum(w.filled_strength for w in entity_rows)
+        tot_vac = sum(w.vacant_strength for w in entity_rows)
+        tot_pay = sum((w.pay_and_allowances_inr or Decimal("0") for w in entity_rows), Decimal("0"))
+        grp_map: dict[str, dict[str, int]] = {}
+        for w in entity_rows:
+            g = grp_map.setdefault(w.service_group, {"s": 0, "f": 0, "v": 0})
+            g["s"] += w.sanctioned_strength
+            g["f"] += w.filled_strength
+            g["v"] += w.vacant_strength
+        groups_out = [
+            LinkedWorkforceGroupOut(
+                service_group=grp,
+                sanctioned_strength=vals["s"],
+                filled_strength=vals["f"],
+                vacant_strength=vals["v"],
+                vacancy_rate_pct=round((vals["v"] / vals["s"]) * 100.0, 2) if vals["s"] else 0.0,
+            )
+            for grp, vals in sorted(grp_map.items())
+        ]
+        workforce_out = LinkedWorkforceSummaryOut(
+            fiscal_year=entity_rows[0].fiscal_year,
+            entity_level=entity_rows[0].entity_level,
+            ministry_or_state=primary_entity,
+            total_sanctioned=tot_sanc,
+            total_filled=tot_fill,
+            total_vacant=tot_vac,
+            vacancy_rate_pct=round((tot_vac / tot_sanc) * 100.0, 2) if tot_sanc else 0.0,
+            pay_and_allowances_inr=tot_pay if tot_pay > 0 else None,
+            groups=groups_out,
+        )
+
+    # 4. Related Public Tenders
+    tender_clauses = []
+    if row.department_id:
+        tender_clauses.append(Tender.department_id == row.department_id)
+    if row.state:
+        tender_clauses.append(Tender.state.ilike(row.state.strip()))
+    for tok in tokens[:3]:
+        tender_clauses.append(Tender.title.ilike(f"%{tok}%"))
+
+    related_tenders: list[LinkedTenderOut] = []
+    if tender_clauses:
+        t_rows = (
+            await db.execute(
+                select(Tender, Department.name.label("dept_name"))
+                .outerjoin(Department, Tender.department_id == Department.department_id)
+                .where(or_(*tender_clauses))
+                .order_by(Tender.estimated_value_inr.desc().nullslast(), Tender.created_at.desc())
+                .limit(6)
+            )
+        ).all()
+        related_tenders = [
+            LinkedTenderOut(
+                tender_id=t.tender_id,
+                official_ref_no=t.official_ref_no,
+                title=t.title,
+                department_name=dept_name,
+                estimated_value_inr=t.estimated_value_inr,
+                status=t.status,
+                state=t.state,
+                district=t.district,
+                bid_close_date=t.bid_close_date,
+            )
+            for t, dept_name in t_rows
+        ]
+
+    return ScrapedSignalDetailOut(
+        signal_id=row.signal_id,
+        scraper_code=row.scraper_code,
+        signal_type=row.signal_type,
+        external_id=row.external_id,
+        title=row.title,
+        summary=row.summary,
+        source_lang=src_lang,
+        title_en=meta.get("title_en"),
+        title_hi=meta.get("title_hi"),
+        summary_en=meta.get("summary_en"),
+        summary_hi=meta.get("summary_hi"),
+        translation_mode=meta.get("translation_mode"),
+        ministry_or_agency=row.ministry_or_agency,
+        state=row.state,
+        amount_inr=row.amount_inr,
+        severity_or_tag=row.severity_or_tag,
+        published_at=row.published_at,
+        source_url=row.source_url,
+        content_hash=row.content_hash,
+        raw_metadata_json=meta,
+        scraped_at=row.scraped_at,
+        data_provenance=classify_signal_provenance(meta, external_id=row.external_id),
+        entity_links_count=len(resolved_links),
+        entity_links=resolved_links,
+        fiscal_flows=flows_out,
+        workforce=workforce_out,
+        related_tenders=related_tenders,
+    )
 
 
 @scrapers_router.get("/scrapers/runs", response_model=list[ScraperRunOut], tags=["scrapers"])
@@ -387,6 +735,7 @@ async def list_scraper_runs(
 async def export_scraped_signals(
     format: Literal["json", "csv"] = Query(default="csv"),
     scraper_code: str | None = Query(default=None),
+    _auth: AuthPrincipal | None = Depends(enforce_optional_key_scope("read:exports")),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """Open Data bulk export for Phase 9 live scraped civic signals (including HI/EN translations)."""

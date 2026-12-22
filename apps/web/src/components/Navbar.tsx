@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   Bell,
@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { fetchHealth } from "@/lib/api";
 import { useLanguage } from "@/components/LanguageProvider";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 const NAV_ITEMS = [
   { href: "/", labelKey: "navDashboard", icon: MapIcon },
@@ -40,6 +42,20 @@ export function Navbar() {
   const { locale, toggleLocale, t } = useLanguage();
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [apiVersion, setApiVersion] = useState<string>("");
+  const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
+  const [signalUnreadAlerts, setSignalUnreadAlerts] = useState<number>(0);
+
+  const loadUnreadCount = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/alerts/unread-count`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setUnreadAlerts(Number(data.unread_count || 0));
+      setSignalUnreadAlerts(Number(data.signal_unread_count || 0));
+    } catch {
+      // Silently ignore when backend is offline
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -57,6 +73,27 @@ export function Navbar() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    void loadUnreadCount();
+    const interval = setInterval(() => {
+      void loadUnreadCount();
+    }, 60_000);
+    const onAlertsUpdated = () => {
+      void loadUnreadCount();
+    };
+    window.addEventListener("govconnect:alerts-updated", onAlertsUpdated);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("govconnect:alerts-updated", onAlertsUpdated);
+    };
+  }, [loadUnreadCount, pathname]);
+
+  const badgeText = unreadAlerts > 99 ? "99+" : String(unreadAlerts);
+  const badgeTitle =
+    signalUnreadAlerts > 0
+      ? `${unreadAlerts} unread watchlist alerts (${signalUnreadAlerts} from live scraped signals)`
+      : `${unreadAlerts} unread watchlist alerts`;
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -81,10 +118,12 @@ export function Navbar() {
               const Icon = item.icon;
               const isActive =
                 item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const showBadge = item.href === "/watchlists" && unreadAlerts > 0;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={showBadge ? badgeTitle : undefined}
                   className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     isActive
                       ? "bg-indigo-50 text-indigo-700"
@@ -93,6 +132,11 @@ export function Navbar() {
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   {t(item.labelKey)}
+                  {showBadge && (
+                    <span className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none shadow-sm">
+                      {badgeText}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -144,10 +188,12 @@ export function Navbar() {
           const Icon = item.icon;
           const isActive =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+          const showBadge = item.href === "/watchlists" && unreadAlerts > 0;
           return (
             <Link
               key={item.href}
               href={item.href}
+              title={showBadge ? badgeTitle : undefined}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 ${
                 isActive
                   ? "bg-indigo-50 text-indigo-700"
@@ -156,6 +202,11 @@ export function Navbar() {
             >
               <Icon className="h-3.5 w-3.5" />
               {t(item.labelKey)}
+              {showBadge && (
+                <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none">
+                  {badgeText}
+                </span>
+              )}
             </Link>
           );
         })}

@@ -13,6 +13,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable
 
+from services.connectors.provenance import (
+    PROVENANCE_OFFICIAL,
+    PROVENANCE_SAMPLE,
+    allow_sample_data,
+)
 from services.scrapers.engine import (
     PoliteLiveScraper,
     RawSignalItem,
@@ -96,14 +101,13 @@ def parse_pib_rss_items(xml_bytes: bytes, max_items: int = 25) -> list[RawSignal
                 ministry_or_agency=_extract_ministry_from_pib(title, row.get("category")),
                 severity_or_tag=_classify_pib_severity(title, desc),
                 published_at=parse_rss_datetime(row.get("pub_date")),
-                metadata={"portal": "pib.gov.in", "feed": "rss"},
+                metadata={"portal": "pib.gov.in", "feed": "rss", "data_provenance": PROVENANCE_OFFICIAL},
             )
         )
     return signals
 
 
 def _fallback_pib_items() -> list[RawSignalItem]:
-    now = datetime.now(timezone.utc)
     samples = [
         (
             "PIB-FALLBACK-01",
@@ -139,8 +143,8 @@ def _fallback_pib_items() -> list[RawSignalItem]:
             signal_type="POLICY_RELEASE",
             ministry_or_agency=m,
             severity_or_tag=sev,
-            published_at=now,
-            metadata={"portal": "pib.gov.in", "fallback": True},
+            published_at=None,
+            metadata={"portal": "pib.gov.in", "fallback": True, "is_sample": True, "data_provenance": PROVENANCE_SAMPLE},
         )
         for eid, t, s, m, sev, u in samples
     ]
@@ -189,14 +193,13 @@ def parse_rbi_rss_items(xml_bytes: bytes, max_items: int = 25) -> list[RawSignal
                 ministry_or_agency="Reserve Bank of India (RBI)",
                 severity_or_tag=_classify_rbi_severity(title, desc),
                 published_at=parse_rss_datetime(row.get("pub_date")),
-                metadata={"portal": "rbi.org.in", "feed": "rss"},
+                metadata={"portal": "rbi.org.in", "feed": "rss", "data_provenance": PROVENANCE_OFFICIAL},
             )
         )
     return signals
 
 
 def _fallback_rbi_items() -> list[RawSignalItem]:
-    now = datetime.now(timezone.utc)
     samples = [
         (
             "RBI-FALLBACK-01",
@@ -229,8 +232,8 @@ def _fallback_rbi_items() -> list[RawSignalItem]:
             signal_type="RBI_MONETARY_DEBT",
             ministry_or_agency="Reserve Bank of India (RBI)",
             severity_or_tag=sev,
-            published_at=now,
-            metadata={"portal": "rbi.org.in", "fallback": True},
+            published_at=None,
+            metadata={"portal": "rbi.org.in", "fallback": True, "is_sample": True, "data_provenance": PROVENANCE_SAMPLE},
         )
         for eid, t, s, sev, u in samples
     ]
@@ -296,7 +299,7 @@ def parse_cag_html_items(html_bytes: bytes, max_items: int = 20) -> list[RawSign
                 ministry_or_agency="Comptroller and Auditor General of India (CAG)",
                 severity_or_tag="AUDIT_RED_FLAG",
                 published_at=datetime.now(timezone.utc),
-                metadata={"portal": "cag.gov.in", "feed": "html"},
+                metadata={"portal": "cag.gov.in", "feed": "html", "data_provenance": PROVENANCE_OFFICIAL},
             )
         )
         if len(signals) >= max_items:
@@ -305,7 +308,6 @@ def parse_cag_html_items(html_bytes: bytes, max_items: int = 20) -> list[RawSign
 
 
 def _fallback_cag_items() -> list[RawSignalItem]:
-    now = datetime.now(timezone.utc)
     samples = [
         (
             "CAG-FALLBACK-01",
@@ -345,8 +347,8 @@ def _fallback_cag_items() -> list[RawSignalItem]:
             signal_type="CAG_AUDIT_FINDING",
             ministry_or_agency=m,
             severity_or_tag="AUDIT_RED_FLAG",
-            published_at=now,
-            metadata={"portal": "cag.gov.in", "fallback": True},
+            published_at=None,
+            metadata={"portal": "cag.gov.in", "fallback": True, "is_sample": True, "data_provenance": PROVENANCE_SAMPLE},
         )
         for eid, t, s, m, u in samples
     ]
@@ -438,7 +440,7 @@ def parse_dopt_pesb_html_items(
                 ),
                 severity_or_tag="POSTING_CHANGE",
                 published_at=datetime.now(timezone.utc),
-                metadata={"portal": base_origin, "feed": "html"},
+                metadata={"portal": base_origin, "feed": "html", "data_provenance": PROVENANCE_OFFICIAL},
             )
         )
 
@@ -483,7 +485,6 @@ def parse_dopt_pesb_html_items(
 
 
 def _fallback_dopt_pesb_items() -> list[RawSignalItem]:
-    now = datetime.now(timezone.utc)
     samples = [
         (
             "POST-FALLBACK-01",
@@ -519,8 +520,8 @@ def _fallback_dopt_pesb_items() -> list[RawSignalItem]:
             signal_type=stype,
             ministry_or_agency=m,
             severity_or_tag="POSTING_CHANGE",
-            published_at=now,
-            metadata={"portal": "pesb.gov.in / dopt.gov.in", "fallback": True},
+            published_at=None,
+            metadata={"portal": "pesb.gov.in / dopt.gov.in", "fallback": True, "is_sample": True, "data_provenance": PROVENANCE_SAMPLE},
         )
         for eid, t, s, stype, m, u in samples
     ]
@@ -622,7 +623,7 @@ def parse_cppp_gem_html_items(
                 ministry_or_agency=agency[:180],
                 severity_or_tag=severity,
                 published_at=datetime.now(timezone.utc),
-                metadata={"portal": base_origin, "feed": "html"},
+                metadata={"portal": base_origin, "feed": "html", "data_provenance": PROVENANCE_OFFICIAL},
             )
         )
 
@@ -666,7 +667,6 @@ def parse_cppp_gem_html_items(
 
 
 def _fallback_cppp_gem_items() -> list[RawSignalItem]:
-    now = datetime.now(timezone.utc)
     samples = [
         (
             "TND-FALLBACK-01",
@@ -706,8 +706,8 @@ def _fallback_cppp_gem_items() -> list[RawSignalItem]:
             signal_type="TENDER_ALERT",
             ministry_or_agency=m,
             severity_or_tag="TENDER_NOTICE",
-            published_at=now,
-            metadata={"portal": "eprocure.gov.in / gem.gov.in", "fallback": True},
+            published_at=None,
+            metadata={"portal": "eprocure.gov.in / gem.gov.in", "fallback": True, "is_sample": True, "data_provenance": PROVENANCE_SAMPLE},
         )
         for eid, t, s, m, u in samples
     ]
@@ -807,7 +807,7 @@ def parse_prs_bills_html_items(
                 ministry_or_agency="Parliament of India / PRS BillTrack",
                 severity_or_tag="LEGISLATIVE_BILL",
                 published_at=datetime.now(timezone.utc),
-                metadata={"portal": "prsindia.org", "feed": "html"},
+                metadata={"portal": "prsindia.org", "feed": "html", "data_provenance": PROVENANCE_OFFICIAL},
             )
         )
         if len(signals) >= max_items:
@@ -816,7 +816,6 @@ def parse_prs_bills_html_items(
 
 
 def _fallback_prs_bills_items() -> list[RawSignalItem]:
-    now = datetime.now(timezone.utc)
     samples = [
         (
             "BILL-FALLBACK-01",
@@ -852,8 +851,8 @@ def _fallback_prs_bills_items() -> list[RawSignalItem]:
             signal_type="PARLIAMENT_BILL",
             ministry_or_agency="Parliament of India / PRS BillTrack",
             severity_or_tag="LEGISLATIVE_BILL",
-            published_at=now,
-            metadata={"portal": "prsindia.org", "fallback": True},
+            published_at=None,
+            metadata={"portal": "prsindia.org", "fallback": True, "is_sample": True, "data_provenance": PROVENANCE_SAMPLE},
         )
         for eid, t, s, u in samples
     ]
@@ -955,7 +954,7 @@ def parse_gazette_sc_html_items(
                 ministry_or_agency=agency,
                 severity_or_tag="LEGAL_GAZETTE",
                 published_at=datetime.now(timezone.utc),
-                metadata={"portal": base_origin, "feed": "html"},
+                metadata={"portal": base_origin, "feed": "html", "data_provenance": PROVENANCE_OFFICIAL},
             )
         )
         if len(signals) >= max_items:
@@ -964,7 +963,6 @@ def parse_gazette_sc_html_items(
 
 
 def _fallback_gazette_sc_items() -> list[RawSignalItem]:
-    now = datetime.now(timezone.utc)
     samples = [
         (
             "GAZ-FALLBACK-01",
@@ -1004,8 +1002,8 @@ def _fallback_gazette_sc_items() -> list[RawSignalItem]:
             signal_type="GAZETTE_JUDGMENT",
             ministry_or_agency=m,
             severity_or_tag="LEGAL_GAZETTE",
-            published_at=now,
-            metadata={"portal": "egazette.gov.in / sci.gov.in", "fallback": True},
+            published_at=None,
+            metadata={"portal": "egazette.gov.in / sci.gov.in", "fallback": True, "is_sample": True, "data_provenance": PROVENANCE_SAMPLE},
         )
         for eid, t, s, m, u in samples
     ]
@@ -1109,8 +1107,18 @@ SCRAPER_REGISTRY: dict[str, ScraperSpec] = {
 }
 
 
-def run_live_scraper(session: Any, scraper_code: str = "all", max_items: int = 20) -> list[dict[str, Any]]:
-    """Run one or all registered live civic scrapers and persist results + entity_links."""
+def run_live_scraper(
+    session: Any,
+    scraper_code: str = "all",
+    max_items: int = 20,
+    *,
+    allow_sample: bool | None = None,
+) -> list[dict[str, Any]]:
+    """Run one or all registered live civic scrapers and persist results + entity_links.
+
+    When a live portal fails, hardcoded ``FALLBACK_CACHE`` sample items are ONLY persisted
+    if ``allow_sample_data(allow_sample)`` is True (blocked in production and scheduled runs).
+    """
     client = PoliteLiveScraper()
     targets = (
         list(SCRAPER_REGISTRY.values())
@@ -1123,6 +1131,10 @@ def run_live_scraper(session: Any, scraper_code: str = "all", max_items: int = 2
         t0 = time.perf_counter()
         mode, http_status, items, err = spec.runner(client, max_items)
         elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        if mode == "FALLBACK_CACHE" and not allow_sample_data(allow_sample):
+            mode = "LIVE_FAILED"
+            items = []
+            err = err or "Live portal unreachable; sample fallback disabled in this environment."
         res = persist_scraped_batch(
             session,
             scraper_code=spec.scraper_code,

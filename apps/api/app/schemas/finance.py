@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -34,6 +35,7 @@ class FiscalFlowOut(BaseModel):
     share_pct: float | None = None
     notes: str | None = None
     source_doc_id: uuid.UUID | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 
 class FlowGraphLink(BaseModel):
@@ -65,6 +67,7 @@ class MoneyFlowOverviewResponse(BaseModel):
     expenditure_breakdown: list[FiscalFlowOut] = Field(default_factory=list)
     flow_links: list[FlowGraphLink] = Field(default_factory=list)
     source_doc_id: uuid.UUID | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 
 class QuarterlyTimelinePoint(BaseModel):
@@ -150,6 +153,7 @@ class MoneyFlowHistoryResponse(BaseModel):
     start_fy: str
     end_fy: str
     series: list[HistoryYearPoint] = Field(default_factory=list)
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 
 class FlowComparisonItem(BaseModel):
@@ -253,3 +257,4 @@ class StateTransfersResponse(BaseModel):
     total_capex_loans_inr: Decimal
     grand_total_inr: Decimal
     states: list[StateTransferComparisonOut] = Field(default_factory=list)
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"

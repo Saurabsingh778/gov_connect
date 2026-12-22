@@ -34,7 +34,75 @@ class ScrapedSignalOut(BaseModel):
     content_hash: str
     raw_metadata_json: dict[str, Any] = {}
     scraped_at: datetime
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
     entity_links_count: int = 0
+
+
+class LinkedFiscalFlowOut(BaseModel):
+    flow_id: uuid.UUID
+    fiscal_year: str
+    flow_stage: str
+    category: str
+    sub_category: str | None = None
+    ministry_name: str | None = None
+    demand_no: str | None = None
+    major_head_code: str | None = None
+    account_type: str | None = None
+    amount_inr: Decimal
+    budget_estimate_inr: Decimal | None = None
+    revised_estimate_inr: Decimal | None = None
+    share_pct: float | None = None
+    link_source: str = "MINISTRY_MATCH"
+
+
+class LinkedWorkforceGroupOut(BaseModel):
+    service_group: str
+    sanctioned_strength: int
+    filled_strength: int
+    vacant_strength: int
+    vacancy_rate_pct: float
+
+
+class LinkedWorkforceSummaryOut(BaseModel):
+    fiscal_year: str
+    entity_level: str
+    ministry_or_state: str
+    total_sanctioned: int
+    total_filled: int
+    total_vacant: int
+    vacancy_rate_pct: float
+    pay_and_allowances_inr: Decimal | None = None
+    groups: list[LinkedWorkforceGroupOut] = []
+
+
+class LinkedTenderOut(BaseModel):
+    tender_id: uuid.UUID
+    official_ref_no: str
+    title: str
+    department_name: str | None = None
+    estimated_value_inr: Decimal | None = None
+    status: str
+    state: str | None = None
+    district: str | None = None
+    bid_close_date: datetime | None = None
+
+
+class ResolvedEntityLinkOut(BaseModel):
+    link_id: uuid.UUID
+    from_type: str
+    from_id: uuid.UUID
+    to_type: str
+    to_id: uuid.UUID
+    relation_type: str
+    confidence_score: float
+    target_label: str | None = None
+
+
+class ScrapedSignalDetailOut(ScrapedSignalOut):
+    entity_links: list[ResolvedEntityLinkOut] = []
+    fiscal_flows: list[LinkedFiscalFlowOut] = []
+    workforce: LinkedWorkforceSummaryOut | None = None
+    related_tenders: list[LinkedTenderOut] = []
 
 
 class ScraperRunOut(BaseModel):
@@ -85,6 +153,7 @@ class TriggerScrapeResponse(BaseModel):
     total_items_fetched: int
     total_items_new: int
     total_entity_links_created: int
+    total_watchlist_alerts_created: int = 0
     results: list[dict[str, Any]]
 
 

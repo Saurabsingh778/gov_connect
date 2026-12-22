@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from services.connectors.base import BaseConnector
+from services.connectors.provenance import PROVENANCE_ESTIMATE, PROVENANCE_OFFICIAL
 from services.connectors.sdk import (
     CanaryReport,
     ConnectorManifest,
@@ -1247,7 +1248,9 @@ def ingest_public_workforce(session: Any, feed_path: Path | None = None) -> dict
     from services.connectors.storage import archive_raw_bytes
 
     connector = PublicWorkforceConnector(feed_path=feed_path)
+    data_provenance = PROVENANCE_OFFICIAL if (feed_path and feed_path.exists()) else PROVENANCE_ESTIMATE
     payload = connector.fetch()
+    payload["data_provenance"] = data_provenance
     normalized = connector.normalize(payload)
     canary = connector.validate(normalized)
 
@@ -1272,7 +1275,7 @@ def ingest_public_workforce(session: Any, feed_path: Path | None = None) -> dict
         sha256_hash=archived.sha256_hash,
         s3_key=archived.s3_key,
         mime_type="application/json",
-        extractor_version="wave6-v1.0.0",
+        extractor_version=f"wave6-v1.0.0:{data_provenance.lower()}",
     )
 
     stats = Wave6IngestStats()
@@ -1538,4 +1541,6 @@ def ingest_public_workforce(session: Any, feed_path: Path | None = None) -> dict
         health_status="ACTIVE" if canary.passed else "DEGRADED_SCHEMA_DRIFT",
     )
     session.commit()
-    return stats.to_dict()
+    result = stats.to_dict()
+    result["data_provenance"] = data_provenance
+    return result

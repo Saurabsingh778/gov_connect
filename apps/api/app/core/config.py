@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 120
     api_key_rate_limit_per_minute: int = 600
 
+    # Security & Proxy Trust
+    admin_api_key: str = Field(default="")
+    trust_proxy_headers: bool = False
+    trusted_proxy_ips: str = ""
+    allow_sample_data: bool | None = None
+
     webhook_signing_secret: str = "govconnect-dev-webhook-secret"
     webhook_allow_private_ips: bool = False
     webhook_timeout_seconds: float = 10.0
@@ -38,6 +44,22 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() in ("production", "prod")
+
+    @property
+    def samples_allowed(self) -> bool:
+        if self.is_production:
+            return bool(self.allow_sample_data is True)
+        if self.allow_sample_data is not None:
+            return bool(self.allow_sample_data)
+        return True
+
+    @property
+    def trusted_proxy_ip_set(self) -> set[str]:
+        return {ip.strip() for ip in self.trusted_proxy_ips.split(",") if ip.strip()}
 
 
 settings = Settings()

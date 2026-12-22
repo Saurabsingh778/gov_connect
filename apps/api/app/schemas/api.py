@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 
@@ -34,6 +34,7 @@ class TenderOut(BaseModel):
     status: str
     state: str | None = None
     district: str | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
     created_at: datetime | None = None
 
 
@@ -52,6 +53,7 @@ class ProjectOut(BaseModel):
     start_date: date | None = None
     expected_completion: date | None = None
     status: str
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
     created_at: datetime | None = None
 
 
@@ -162,3 +164,81 @@ class SystemSourcesResponse(BaseModel):
     cached: bool = False
     table_counts: dict[str, int]
     sources: list[SourceHealthOut]
+
+
+class StateDevolutionHistoryPoint(BaseModel):
+    fiscal_year: str
+    fc_cycle: str
+    devolution_share_pct: float
+    tax_devolution_inr: Decimal
+    fc_grants_inr: Decimal
+    capex_loan_inr: Decimal
+    total_transfer_inr: Decimal
+
+
+class StateDevolutionSummaryOut(BaseModel):
+    fiscal_year: str
+    compare_fy: str | None = None
+    fc_cycle: str
+    devolution_share_pct: float
+    compare_devolution_share_pct: float | None = None
+    share_shift_pp: float | None = None
+    tax_devolution_inr: Decimal
+    fc_grants_inr: Decimal
+    capex_loan_inr: Decimal
+    total_transfer_inr: Decimal
+    compare_total_transfer_inr: Decimal | None = None
+    pct_change: float | None = None
+    history: list[StateDevolutionHistoryPoint] = []
+
+
+class StateWorkforceGroupOut(BaseModel):
+    service_group: str
+    sanctioned_strength: int
+    filled_strength: int
+    vacant_strength: int
+    vacancy_rate_pct: float
+
+
+class StateWorkforceSummaryOut(BaseModel):
+    fiscal_year: str
+    entity_level: str
+    ministry_or_state: str
+    total_sanctioned: int
+    total_filled: int
+    total_vacant: int
+    vacancy_rate_pct: float
+    pay_and_allowances_inr: Decimal | None = None
+    groups: list[StateWorkforceGroupOut] = []
+
+
+class StateLiveSignalOut(BaseModel):
+    signal_id: uuid.UUID
+    scraper_code: str
+    signal_type: str
+    title: str
+    title_en: str | None = None
+    title_hi: str | None = None
+    summary: str | None = None
+    ministry_or_agency: str | None = None
+    amount_inr: Decimal | None = None
+    severity_or_tag: str
+    published_at: datetime | None = None
+    scraped_at: datetime
+    source_url: str
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
+
+
+class StateIntelligenceResponse(BaseModel):
+    state: str
+    fiscal_year: str
+    fc_devolution: StateDevolutionSummaryOut | None = None
+    workforce: StateWorkforceSummaryOut | None = None
+    tender_count: int = 0
+    tender_total_value_inr: Decimal = Decimal("0")
+    tenders: list[TenderOut] = []
+    project_count: int = 0
+    project_total_budget_inr: Decimal = Decimal("0")
+    projects: list[ProjectOut] = []
+    signals_count: int = 0
+    signals: list[StateLiveSignalOut] = []

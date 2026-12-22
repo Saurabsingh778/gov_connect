@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, BarChart3, Globe2, MapPin } from "lucide-react";
+import { ArrowRight, BarChart3, Globe2, Layers, MapPin } from "lucide-react";
 import type { GeoSummaryItem } from "@/lib/types";
 import { formatInrCompact, toNumber } from "@/lib/format";
 
@@ -58,13 +58,18 @@ type MetricKey = "combined" | "projects_budget" | "tenders" | "projects";
 interface IndiaStateMapProps {
   regions: GeoSummaryItem[];
   cached: boolean;
+  onOpenStateIntelligence?: (stateName: string) => void;
 }
 
 function normalizeName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-export function IndiaStateMap({ regions, cached }: IndiaStateMapProps) {
+export function IndiaStateMap({
+  regions,
+  cached,
+  onOpenStateIntelligence,
+}: IndiaStateMapProps) {
   const [metric, setMetric] = useState<MetricKey>("combined");
   const [selectedState, setSelectedState] = useState<string | null>(null);
   const [hoveredState, setHoveredState] = useState<string | null>(null);
@@ -136,6 +141,13 @@ export function IndiaStateMap({ regions, cached }: IndiaStateMapProps) {
     (t) => getMetricValue(regionMap.get(normalizeName(t.name))) > 0
   ).length;
 
+  const handleStateClick = (stateName: string) => {
+    setSelectedState(stateName);
+    if (onOpenStateIntelligence) {
+      onOpenStateIntelligence(stateName);
+    }
+  };
+
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
@@ -154,7 +166,7 @@ export function IndiaStateMap({ regions, cached }: IndiaStateMapProps) {
             )}
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Log-scaled choropleth across all 36 LGD States/UTs. Hover or click any state to inspect and drill down.
+            Log-scaled choropleth across all 36 LGD States/UTs. Click any state to open its Unified State Intelligence (FC Devolution, Workforce Vacancies, Projects/Tenders &amp; Live Signals).
           </p>
         </div>
 
@@ -203,12 +215,10 @@ export function IndiaStateMap({ regions, cached }: IndiaStateMapProps) {
                   <button
                     key={tile.code}
                     type="button"
-                    title={`${tile.name}: ${data ? `${data.tender_count} tenders, ${data.project_count} projects (${formatInrCompact(data.project_total_budget_inr)})` : "No records yet"}`}
+                    title={`${tile.name}: ${data ? `${data.tender_count} tenders, ${data.project_count} projects (${formatInrCompact(data.project_total_budget_inr)})` : "Click for Unified State Intelligence"}`}
                     onMouseEnter={() => setHoveredState(tile.name)}
                     onMouseLeave={() => setHoveredState(null)}
-                    onClick={() =>
-                      setSelectedState((prev) => (prev === tile.name ? null : tile.name))
-                    }
+                    onClick={() => handleStateClick(tile.name)}
                     className={`aspect-square rounded-lg border text-center flex flex-col items-center justify-center p-1 transition-all cursor-pointer ${getTileColor(
                       val,
                       isSelected
@@ -293,26 +303,51 @@ export function IndiaStateMap({ regions, cached }: IndiaStateMapProps) {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
+                  {onOpenStateIntelligence ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenStateIntelligence(activeName)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      Unified State Intelligence
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/states/${encodeURIComponent(activeName)}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      Unified State Intelligence
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                  <Link
+                    href={`/states/${encodeURIComponent(activeName)}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 text-xs font-medium hover:bg-indigo-50 transition-colors"
+                  >
+                    Full Page
+                  </Link>
                   <Link
                     href={`/tenders?state=${encodeURIComponent(activeName)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-medium hover:bg-slate-50 transition-colors"
                   >
-                    Explore Tenders
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    Tenders
                   </Link>
                   <Link
                     href={`/projects?state=${encodeURIComponent(activeName)}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-medium hover:bg-slate-50 transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-medium hover:bg-slate-50 transition-colors"
                   >
-                    Explore Projects
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    Projects
                   </Link>
                 </div>
               </div>
             ) : (
               <p className="text-xs text-slate-500 leading-relaxed">
-                Click any highlighted tile on the map or pick a state below to inspect its
-                tender &amp; capex totals and jump straight to filtered records.
+                Click any tile on the 36-state map or pick a state below to launch its Unified
+                State Intelligence view (FC Devolution, Workforce Vacancies, Projects/Tenders &amp;
+                Live Signals).
               </p>
             )}
           </div>
@@ -381,9 +416,7 @@ export function IndiaStateMap({ regions, cached }: IndiaStateMapProps) {
                       type="button"
                       onMouseEnter={() => setHoveredState(tile.name)}
                       onMouseLeave={() => setHoveredState(null)}
-                      onClick={() =>
-                        setSelectedState((prev) => (prev === tile.name ? null : tile.name))
-                      }
+                      onClick={() => handleStateClick(tile.name)}
                       className={`w-full text-left px-4 py-2.5 transition-colors ${
                         isSel ? "bg-indigo-50" : "hover:bg-slate-50"
                       }`}
