@@ -1,17 +1,17 @@
-# GovConnect — India Public-Data Intelligence Platform (v2.1 · Phase 9.4)
+# GovConnect — India Public-Data Intelligence Platform (v2.2 · Phase 10.1)
 
-An independent, interactive public-data intelligence platform that aggregates, normalizes, cross-links, translates, and tracks Indian government tenders, public investment projects, Union Budget & State money flows, DPDP-compliant public workforce strength, and live multi-portal civic signals.
+An independent, interactive public-data intelligence platform that aggregates, normalizes, cross-links, translates, and tracks Indian government tenders, public investment projects, Union Budget & live CGA monthly actuals, DPDP-compliant public workforce strength, Parliamentary Q&A PDF disclosures, and live multi-portal civic signals.
 
 > **Non-Affiliation, Data Provenance & DPDP Act 2023 Compliance:** GovConnect is an independent open civic-data platform not affiliated with any government agency. Private PII (Aadhaar, PAN, personal mobile numbers, personal emails) is automatically scrubbed before persistence; every record is explicitly tagged **`OFFICIAL`**, **`ESTIMATE`**, or **`SAMPLE`** in both the API and UI, and **`SAMPLE`** records are blocked in production (`APP_ENV=production`) and scheduled runs.
 
 ## Key Capabilities
 
-- **Geospatial Dashboard & Live Civic Pulse (`/`)**: Real-time breaking-signals strip (PIB Cabinet decisions, CAG red-flags, PRS Bills, GeM/CPPP tenders) right on the homepage, interactive 36-State/UT log-scaled India map, KPI cards, and cross-linked project/tender leaderboards.
-- **Unified State Intelligence Drill-Down (`/states/[state]` & Slide-Over Drawer)**: Clicking any state on the 36-State India Map opens a single intelligence view combining Phase 7.2 Finance Commission Devolution, Phase 8 State Workforce Vacancies, Projects/Tenders, and Phase 9.2 Live Scraped Signals.
-- **Public Money Flow Intelligence (`/money-flow`, Phase 7 & 7.2 · `ESTIMATE`)**: 10-year Union Budget ledger (`FY2017-18`–`FY2026-27`), 3-tier `Pool → Demand for Grant → Major Head` drill-down, interactive SVG Sankey flow graph, 28-State 14th→15th→16th Finance Commission devolution comparator, quarterly CGA burn rates, and RBI/multilateral sovereign debt tracker.
-- **Public Workforce & Pay Intelligence (`/workforce`, Phase 8 · `ESTIMATE`)**: Strictly DPDP-compliant Sanctioned vs. Filled vs. Vacant strength by Ministry/State & Group (`A/B/C`), Pay & Pension outflow links to Phase 7 `fiscal_flows`, public transfer/posting circulars, nodal officer directories, and multi-year establishment comparator.
-- **Live Autonomous Civic Scrapers + Entity Graph Drawer + HI ↔ EN Translation (`/scrapers`, Phase 9 & 9.2)**:
-  - **7 Live Government & Legislative Portals**:
+- **Geospatial Dashboard & Live Civic Pulse (`/`)**: Real-time breaking-signals strip (Parliament Q&A, CGA Actuals, PIB Cabinet decisions, CAG red-flags, PRS Bills, GeM/CPPP tenders) right on the homepage, interactive 36-State/UT log-scaled India map, KPI cards, and cross-linked project/tender leaderboards.
+- **Unified State Intelligence Drill-Down (`/states/[state]` & Slide-Over Drawer)**: Clicking any state on the 36-State India Map opens a single intelligence view combining Phase 7.2 Finance Commission Devolution, Phase 8/10.1 State Workforce Vacancies (with dynamic `OFFICIAL` provenance), Projects/Tenders, and Live Scraped Signals.
+- **Public Money Flow Intelligence (`/money-flow`, Phase 7, 7.2 & 10.1 · Dynamic `OFFICIAL` via Live CGA)**: 10-year Union Budget ledger (`FY2017-18`–`FY2026-27`), **Live CGA Monthly Accounts Actuals strip (`cga.nic.in`)** with `% of BE` burn progress bars (`GET /api/v1/finance/cga-actuals`), 3-tier `Pool → Demand for Grant → Major Head` drill-down, interactive SVG Sankey flow graph, 28-State 14th→15th→16th Finance Commission devolution comparator, and RBI/multilateral sovereign debt tracker.
+- **Public Workforce & Pay Intelligence (`/workforce`, Phase 8 & 10.1 · Dynamic `OFFICIAL` via Parliament Q&A)**: Strictly DPDP-compliant Sanctioned vs. Filled vs. Vacant strength by Ministry/State & Group (`A/B/C`) dynamically upgraded by Ministry-signed Lok Sabha & Rajya Sabha Q&A PDFs, Pay & Pension outflow links to Phase 7 `fiscal_flows`, public transfer/posting circulars, nodal officer directories, and multi-year establishment comparator.
+- **Live Autonomous Civic Scrapers + Entity Graph Drawer + HI ↔ EN Translation (`/scrapers`, Phase 9, 9.2 & 10.1)**:
+  - **9 Live Government & Legislative Portals**:
     1. **PIB Press Releases** (`LIVE_RSS` — Cabinet approvals & ₹ Crore project sanctions)
     2. **RBI Press Releases** (`LIVE_RSS` — G-Sec/T-Bill/SDL sovereign debt auctions & monetary policy)
     3. **CAG Audit Reports** (`LIVE_HTTP` — performance & compliance audits with red-flag tagging)
@@ -19,9 +19,11 @@ An independent, interactive public-data intelligence platform that aggregates, n
     5. **CPPP & GeM Public Tenders** (`LIVE_HTTP` — active infrastructure & healthcare procurement notices)
     6. **PRS Parliament Bills** (`LIVE_HTTP` — active Parliament Bills & statutory amendments)
     7. **Official Gazette & Supreme Court Notices** (`LIVE_HTTP`; fails cleanly as `LIVE_FAILED` in production if unreachable)
+    8. **Parliamentary Q&A — Lok Sabha & Rajya Sabha (`sansad.in`)** (`LIVE_HTTP` — pools 400 recent 18th Lok Sabha questions across weekly ministry rotation + Rajya Sabha assurances, parses Ministry-signed PDFs & multi-row annexure tables, upgrades `workforce_strength` to `OFFICIAL`)
+    9. **Live CGA Monthly Accounts (`cga.nic.in`)** (`LIVE_HTTP` — follows `/writereaddata/MonthAccount/.../DATA*.htm` iframes for YTD Union Receipts, Capex Burn, Fiscal Deficit, Interest Payments & Provisional Accounts, upgrades `fiscal_flows` to `OFFICIAL`)
   - **Signal Detail & Entity Graph Slide-Over**: Clicking any live signal opens its linked Ministry budget (`fiscal_flows`), workforce strength, related tenders, resolved entity graph links, and side-by-side Original vs. Hindi/English translation.
   - **Bidirectional Hindi ↔ English Translation**: Automatic Devanagari/Latin script detection, live GTX translation + offline Indian civic glossary fallback, `POST /api/v1/scrapers/translate`, `POST /api/v1/scrapers/translate-batch`, and inline **English | हिन्दी | Original** feed controls.
-- **Hybrid Semantic Search, Citation-Enforced Q&A & Auto-Alert Watchlists (`/intelligence`, `/watchlists`, Phase 5 + 9.3)**: 256-dim vector + PostgreSQL GIN full-text search across tenders, projects, officials, fiscal flows, workforce, circulars, and live signals; Wave 7 live signals automatically evaluate against Watchlists and update the unread counter badge in the Navbar; in-app CSV/PDF provenance viewer; HMAC-SHA256 signed webhooks.
+- **Hybrid Semantic Search, Citation-Enforced Q&A & Auto-Alert Watchlists (`/intelligence`, `/watchlists`, Phase 5 + 9.3 + 10.1)**: 256-dim vector + PostgreSQL GIN full-text search across tenders, projects, officials, fiscal flows, workforce, circulars, live signals, **Parliamentary Q&A disclosures**, and **CGA Monthly Actuals**; Wave 7 live signals automatically evaluate against Watchlists and update the unread counter badge in the Navbar; in-app CSV/PDF provenance viewer; HMAC-SHA256 signed webhooks.
 - **Scoped API Security, Hardened Rate Limiting & Open Data Portal (`/developer`, `/system`, Phase 6 + 9.4)**:
   - Scope-enforced `X-API-Key` / `Authorization: Bearer` authentication on mutating and admin routes (`admin:keys`, `write:watchlists`, `write:webhooks`, `write:scrapers`) plus optional `read:exports` validation on bulk CSV/JSON/GeoJSON exports.
   - Spoof-resistant sliding-window rate limiter: ignores `X-Forwarded-For` unless `TRUST_PROXY_HEADERS=true` and peer IP is in `TRUSTED_PROXY_IPS`; rejects forged `gc_live_` keys against the strict per-IP bucket (`401` under IP limit, `429` once exceeded).
@@ -33,21 +35,21 @@ An independent, interactive public-data intelligence platform that aggregates, n
 gov_connect/
 ├── apps/
 │   ├── api/                 # FastAPI async backend, auth/rate-limit middleware, SQLAlchemy 2.0 models, Alembic migrations (0001–0008)
-│   └── web/                 # Next.js 15 (React 18, TypeScript, Tailwind CSS) — 13 interactive pages + provenance badges & drawers
+│   └── web/                 # Next.js 15 (React 18, TypeScript, Tailwind CSS) — 14 routes + provenance badges & drawers
 ├── services/
 │   ├── connectors/          # Pluggable Connector SDK, centralized provenance guard, Waves 1–6
-│   ├── scrapers/            # Phase 9.2 Universal Live Scraper Engine, 7 portal scrapers & HI<->EN translator
+│   ├── scrapers/            # Universal Live Scraper Engine, 9 portal scrapers (incl. parliament_qa.py & cga_accounts.py) & HI<->EN translator
 │   ├── doc_intel/           # PDF extraction, Indian date/INR parsing, geo extractor, DPDP PII scrubber
 │   ├── diff_engine/         # Corrigendum matcher, clause/field diff calculator, entity_links graph builder
 │   ├── intelligence/        # Hybrid embeddings, citation-enforced Q&A, watchlists (incl. live signal matching), webhooks, doc viewer
 │   └── scheduler/           # Tiered background refresh worker (sample-disabled by default)
 ├── infra/                   # Docker init scripts, seed data, PostgreSQL backup script
 ├── docs/                    # DPDP policy, Connector SDK guide, Security/DR runbook, DB inventory
-├── tests/                   # 91 unit, middleware & golden-fixture tests (Phases 0–9.4)
+├── tests/                   # 104 unit, middleware & golden-fixture tests (Phases 0–10.1)
 ├── docker-compose.yml       # Local Postgres (PostGIS + pgvector), Redis, MinIO
 ├── docker-compose.prod.yml  # Full 5-service production stack (+ scheduler worker)
 ├── ruff.toml                # FastAPI/Python 3.11 lint config
-└── Makefile                 # One-command dev, migration, ingestion, scraping, test, lint & build targets
+└── Makefile                 # One-command dev, migration, ingestion, scraping, Phase 10.1, test, lint & build targets
 ```
 
 ## Quick Start (Local Stack)
@@ -62,10 +64,10 @@ gov_connect/
    pip install -r apps/api/requirements.txt
    make migrate
    ```
-3. **Seed & run ingestion waves + live scrapers + Phase 5 search indexing**:
+3. **Seed & run ingestion waves + live scrapers + Phase 10.1 Official Cross-Wiring + Phase 5 search indexing**:
    ```bash
    make seed && make wave1 && make wave2 && make wave3 && make wave4 && make wave5 && make wave6 && make wave7
-   make phase2 && make phase5
+   make phase10-1 && make phase2 && make phase5
    ```
 4. **Start FastAPI backend & Next.js 15 frontend** (two terminals):
    ```bash
@@ -76,6 +78,17 @@ gov_connect/
    ```bash
    make test && make lint && make web-build
    ```
+
+## Upcoming Roadmap (Pending Phase 10 Verticals)
+
+| Phase | Vertical & Target Portals | Cross-Wiring Outcome | Status |
+| --- | --- | --- | --- |
+| **Phase 10.1** | Parliamentary Q&A PDFs (`sansad.in/ls`, `sansad.in/rs`) + Live CGA Monthly Accounts (`cga.nic.in`) | Flips `/money-flow` & `/workforce` to `OFFICIAL` actuals; feeds Phase 5 RAG Q&A | **Completed** |
+| **Phase 10.2** | **Contractor Award & Debarment Graph** (`eprocure.gov.in` AOC & Debarred Bidders, GeM suspensions, NHAI/Railways banning circulars) | New `contractors` entity + `/contractors` explorer linking Tender ↔ Winning Contractor ↔ Debarment ↔ CAG Audit + instant Watchlist red-flag alerts | **Planned (Next)** |
+| **Phase 10.3** | **District Drill-Down & Environmental Clearances** (`omms.nic.in` PMGSY roads, `mplads.gov.in`, `egramswaraj.gov.in`, `parivesh.nic.in`, `egazette.gov.in` NHAI 3A/3D) | Extends 36-State map to 780+ Districts on `/states/[state]`; links Clearance Stage → Land Gazette → Tender → Capex Project | **Planned** |
+| **Phase 10.4** | **RBI Weekly SDL / G-Sec Borrowing Yields** (`rbi.org.in` weekly SDL auction results) | State-by-state borrowing yields & spread telemetry wired into `/money-flow` & `/states/[state]` | **Planned** |
+| **Phase 10.5** | **Regulatory & Tribunal Orders** (`cci.gov.in` bid-rigging orders, `greentribunal.gov.in` NGT stays, `cercind.gov.in` tariff rulings) | Cross-wires CCI cartel orders → Tenders/Contractors and NGT stay orders → Projects/PARIVESH | **Planned** |
+| **Phase 10.6** | **9/9 Live Portal Parity & Production Ops** (`gazette_sc_notices` live feed, `docker-compose.prod.yml`, `TIER_1_HOURLY` worker, HMAC alert monitoring) | Full 9/9 `LIVE_HTTP`/`LIVE_RSS` parity and hardened production deployment | **Planned** |
 
 ## Production Security & Provenance Environment Variables
 

@@ -215,12 +215,39 @@ All portal-specific formats normalize into a unified schema so the frontend and 
 
 ---
 
-### Phase 10: Real-Time Watchlist Alerting & Anomaly Intelligence (Planned)
-**Objective:** Turn live scraped civic signals into proactive citizen, researcher, and contractor alerts.
+### Phase 9.3 & 9.4: UI Cross-Wiring, API Security Hardening & Centralized Data Provenance — Completed
+- [x] **UI & Cross-Wiring Upgrade (Phase 9.3):** Homepage `LiveCivicPulse`, unified 36-State drill-down (`/states/[state]` + slide-over drawer), `SignalDetailDrawer`, and automatic Wave 7 → Phase 5 Watchlist alert evaluation with live Navbar unread counter.
+- [x] **Security, Rate-Limit Hardening & Provenance Guard (Phase 9.4):** Scoped `X-API-Key` enforcement (`admin:keys`, `write:watchlists`, `write:webhooks`, `write:scrapers`, `read:exports`), spoof-resistant `X-Forwarded-For` / forged-key rate-limit fixes, centralized `OFFICIAL`/`ESTIMATE`/`SAMPLE` provenance tagging, and strict `APP_ENV=production` sample blocking.
 
-- [ ] **Watchlist-to-Scraper Trigger Pipeline:** Evaluate active Phase 5 Watchlists automatically after every `wave7` scrape and dispatch HMAC-signed webhook/email notifications for matching PIB, CAG, RBI, PESB, CPPP/GeM, PRS, or Gazette signals.
-- [ ] **7/7 Live Portal Parity:** Tune `gazette_sc_notices` endpoints to achieve 100% live HTTP/RSS parity across all 7 portals.
-- [ ] **Production Always-On Scheduler:** Deploy `docker-compose.prod.yml` with continuous hourly `TIER_1_HOURLY` scraping and automated monitoring.
+---
+
+### Phase 10: High-Moat Scattered Government Data & Deep Cross-Wiring (In Progress)
+**Objective:** Connect India's highest-value scattered official disclosures (unindexed PDFs, legacy HTML iframes, ministry circulars, and tribunal orders—100% DPDP Act 2023 compliant) directly into GovConnect's State Intelligence, Entity Graph (`entity_links`), Money Flow, Workforce, and Watchlist Alerting layers.
+
+#### Phase 10.1: Parliamentary Q&A PDF Scraper (`sansad.in`) + Live CGA Monthly Accounts (`cga.nic.in`) — Completed (2026-12-22)
+- [x] **Parliamentary Q&A PDF Scraper (`sansad_parliament_qa`):** Pools 400 recent 18th Lok Sabha questions (`sansad.in/api_ls/question/qetFilteredQuestionsAns`) across the full weekly ministry rotation + Rajya Sabha Government Assurances, parses Ministry-signed PDFs & multi-row annexure tables, and dynamically upgrades `workforce_strength` (`ESTIMATE` → `OFFICIAL`, verified live: **9 rows upgraded**).
+- [x] **Live CGA Monthly Accounts (`cga_monthly_accounts`):** Follows `cga.nic.in` `/writereaddata/MonthAccount/.../DATA*.htm` iframes for YTD Union Receipts, Capex Burn, Fiscal Deficit, Interest Payments & Provisional Accounts, dynamically upgrading `fiscal_flows` (`ESTIMATE` → `OFFICIAL`, verified live: **28 CGA rows upserted, 28 annual flows upgraded**).
+- [x] **Phase 5 RAG & UI Integration:** Incremental `search_chunks` indexing + RAG Q&A citations, `GET /api/v1/finance/cga-actuals`, Live CGA strip on `/money-flow`, per-row `OFFICIAL` badges on `/workforce`, and 9-portal controls on `/scrapers`, `LiveCivicPulse`, and `StateIntelligenceView` (**104/104** pytest, **0** lint errors, clean 14-route Next.js build, zero DB migrations).
+
+#### Phase 10.2: Contractor Award & Debarment Intelligence ("Follow the Contractor") — Planned (Next · Effort: Medium)
+- [ ] **Schema Migration (`0009_phase10_contractors`):** Add `contractors`, `contract_awards`, and `debarment_orders` tables with normalized legal entity resolution (CIN/GSTIN/PAN-redacted institutional identifiers only—DPDP compliant).
+- [ ] **Multi-Portal AOC & Banning Scrapers:** Scrape `eprocure.gov.in` Award of Contract (AOC) notices & Debarred Bidders, GeM suspended sellers, and NHAI / Indian Railways banning circulars.
+- [ ] **Cross-Wiring & Red-Flag Alerts:** Link `Tender ↔ Winning Contractor ↔ Debarment Order ↔ CAG Audit Red-Flag` in `entity_links`, compute repeat-winner concentration metrics, trigger instant Watchlist red-flag alerts, and ship `/api/v1/contractors/*` + `/contractors` explorer UI.
+
+#### Phase 10.3: District Drill-Down & Environmental/Land Clearance Bottlenecks — Planned (Effort: High)
+- [ ] **District & Constituency Ground Truth:** Ingest `omms.nic.in` (PMGSY rural roads lengths/costs), `mplads.gov.in` (sanctioned vs. completed local works), and `egramswaraj.gov.in` (Panchayat allocations) to extend the 36-State map down to **780+ Districts** on `/states/[state]`.
+- [ ] **PARIVESH & Land Acquisition Gazette:** Scrape `parivesh.nic.in` (MoEFCC EC/FC/CRZ clearance stages & forest land diverted) and `egazette.gov.in` (NHAI Section 3A/3D land acquisition notices) and cross-wire `Clearance Stage → Land Gazette → CPPP Tender → Capex Project`.
+
+#### Phase 10.4: RBI Weekly SDL & G-Sec Borrowing Yields — Planned (Effort: Low–Med)
+- [ ] **State Sovereign Borrowing Telemetry:** Scrape `rbi.org.in` weekly State Development Loan (SDL) & G-Sec auction results to track state-by-state cut-off yields and spreads over 10Y G-Sec directly inside `/money-flow` and `/states/[state]`.
+
+#### Phase 10.5: Regulatory & Tribunal Orders — Planned (Effort: Medium)
+- [ ] **Cartel, Stay & Tariff Scrapers:** Ingest `cci.gov.in` (bid-rigging/cartel orders), `greentribunal.gov.in` (NGT environmental project stays), and `cercind.gov.in` (power tariff rulings).
+- [ ] **Cross-Wiring:** Link CCI cartel orders → Tenders/Contractors and NGT stay orders → Projects/PARIVESH clearances.
+
+#### Phase 10.6: 9/9 Live Portal Parity & Production Ops — Planned (Effort: Low–Med)
+- [ ] **9/9 Live Portal Parity:** Update `gazette_sc_notices` to live server-rendered SCI / eGazette / IndiaCode endpoints so all 9+ portals run `LIVE_HTTP`/`LIVE_RSS`.
+- [ ] **Production Always-On Deployment:** Deploy `docker-compose.prod.yml` with `APP_ENV=production`, `ADMIN_API_KEY`, official `WAVE4_FEED_FILE`, continuous `TIER_1_HOURLY` scheduler, and HMAC webhook delivery monitoring.
 
 ---
 

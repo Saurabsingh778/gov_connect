@@ -1,7 +1,9 @@
 """Centralized Data Provenance Taxonomy & Production Sample-Data Guard.
 
 Every public record in GovConnect is explicitly classified into one of three tiers:
-  - ``OFFICIAL``: Live or verified official government portal / OGD / OCDS / RSS / HTML record.
+  - ``OFFICIAL``: Live or verified official government portal / OGD / OCDS / RSS / HTML record,
+    including Phase 10.1 Parliamentary Q&A PDF disclosures (sansad.in) and Live CGA Monthly
+    Accounts actuals (cga.nic.in).
   - ``ESTIMATE``: Curated/modeled fiscal or workforce figures compiled from official Union Budget,
     Finance Commission, or DoE PRU publications (not fetched live from a portal API).
   - ``SAMPLE``: Hand-written bootstrap or offline fallback records used strictly for local
@@ -11,11 +13,15 @@ Every public record in GovConnect is explicitly classified into one of three tie
 from __future__ import annotations
 
 import os
-from typing import Any, Literal
+from typing import Any, Iterable, Literal
 
 PROVENANCE_OFFICIAL = "OFFICIAL"
 PROVENANCE_ESTIMATE = "ESTIMATE"
 PROVENANCE_SAMPLE = "SAMPLE"
+
+OFFICIAL_CGA_TAG = "[OFFICIAL_CGA_ACTUAL"
+OFFICIAL_PARLIAMENT_QA_TAG = "[OFFICIAL_PARLIAMENT_QA"
+OFFICIAL_FEED_TAG = "[OFFICIAL_FEED"
 
 DataProvenance = Literal["OFFICIAL", "ESTIMATE", "SAMPLE"]
 VALID_PROVENANCES: frozenset[str] = frozenset({PROVENANCE_OFFICIAL, PROVENANCE_ESTIMATE, PROVENANCE_SAMPLE})
@@ -99,3 +105,51 @@ def classify_tender_provenance(
     if sc == "wave4_multistate_ocds_feed" and meta.get("is_sample") is True:
         return PROVENANCE_SAMPLE
     return PROVENANCE_OFFICIAL
+
+
+def classify_fiscal_flow_provenance(
+    *,
+    estimate_type: str | None = None,
+    notes: str | None = None,
+) -> DataProvenance:
+    """Classify a `FiscalFlow` row as OFFICIAL (CGA monthly actuals / official feed) vs ESTIMATE."""
+    et = (estimate_type or "").strip().upper()
+    if et == "CGA_MONTHLY_ACTUAL":
+        return PROVENANCE_OFFICIAL
+    note_str = notes or ""
+    if OFFICIAL_CGA_TAG in note_str or OFFICIAL_FEED_TAG in note_str:
+        return PROVENANCE_OFFICIAL
+    return PROVENANCE_ESTIMATE
+
+
+def classify_fiscal_collection_provenance(
+    rows: Iterable[Any],
+    *,
+    has_cga_actuals: bool = False,
+) -> DataProvenance:
+    """Return OFFICIAL if any fiscal flow row (or linked CGA actuals) is backed by official live data."""
+    if has_cga_actuals:
+        return PROVENANCE_OFFICIAL
+    for r in rows:
+        et = getattr(r, "estimate_type", None) if not isinstance(r, dict) else r.get("estimate_type")
+        notes = getattr(r, "notes", None) if not isinstance(r, dict) else r.get("notes")
+        if classify_fiscal_flow_provenance(estimate_type=et, notes=notes) == PROVENANCE_OFFICIAL:
+            return PROVENANCE_OFFICIAL
+    return PROVENANCE_ESTIMATE
+
+
+def classify_workforce_row_provenance(*, notes: str | None = None) -> DataProvenance:
+    """Classify a `WorkforceStrength` row as OFFICIAL when upgraded by Parliamentary Q&A or official feed."""
+    note_str = notes or ""
+    if OFFICIAL_PARLIAMENT_QA_TAG in note_str or OFFICIAL_FEED_TAG in note_str:
+        return PROVENANCE_OFFICIAL
+    return PROVENANCE_ESTIMATE
+
+
+def classify_workforce_collection_provenance(rows: Iterable[Any]) -> DataProvenance:
+    """Return OFFICIAL if any workforce row in the collection is backed by Parliamentary Q&A or official feed."""
+    for r in rows:
+        notes = getattr(r, "notes", None) if not isinstance(r, dict) else r.get("notes")
+        if classify_workforce_row_provenance(notes=notes) == PROVENANCE_OFFICIAL:
+            return PROVENANCE_OFFICIAL
+    return PROVENANCE_ESTIMATE

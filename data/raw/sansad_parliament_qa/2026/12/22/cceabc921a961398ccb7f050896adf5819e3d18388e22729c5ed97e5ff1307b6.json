@@ -1,0 +1,226 @@
+{
+  "scraper_code": "sansad_parliament_qa",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "PQA-LO-ebd589884d5273a9",
+      "title": "[Lok Sabha] Loans Sanctioned and Disbursed under PMMY",
+      "summary": "Official Ministry-signed Lok Sabha PDF answer (Ministry of Finance).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS7_6IgzXf.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Finance",
+      "state": "Himachal Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-202",
+      "title": "[Lok Sabha Unstarred Q.202] Sanctioned and Vacant Posts of Professors in Central Universities in Bihar",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.202 PDF answer (Ministry of Education).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU202_DbaOOD.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Education",
+      "state": "Bihar",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-172",
+      "title": "[Lok Sabha Unstarred Q.172] Faculty Vacancies and Contractual Appointments in Higher Educational Institutions",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.172 PDF answer (Ministry of Education).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU172_wm7e6Z.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Education",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-99d690a5cc08e132",
+      "title": "[Lok Sabha] Relocation of Artefacts to Yuge Yugeen Bharat Museum",
+      "summary": "Official Ministry-signed Lok Sabha PDF answer (CULTURE).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS20_ayRtk2.pdf?source=lsapps",
+      "ministry_or_agency": "CULTURE",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-19",
+      "title": "[Lok Sabha Starred Q.19] Declining Enrolment in Government Schools in Himachal Pradesh",
+      "summary": "Official Ministry-signed Lok Sabha Starred Q.19 PDF answer (Ministry of Education). Scheme disclosure: Samagra Shiksha.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS19_loT4sv.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Education",
+      "state": "Himachal Pradesh",
+      "amount_inr": "39.14",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-a01f992bb99c07e8",
+      "title": "[Lok Sabha] Rescheduling or Restructuring of Crop Loans by Banks",
+      "summary": "Official Ministry-signed Lok Sabha PDF answer (Ministry of Finance).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS18_Tdujhy.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Finance",
+      "state": "Maharashtra",
+      "amount_inr": "540000000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-17",
+      "title": "[Lok Sabha Starred Q.17] 2030 Centenary Commonwealth Games in Ahmedabad",
+      "summary": "Official Ministry-signed Lok Sabha Starred Q.17 PDF answer (YOUTH AFFAIRS AND SPORTS).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS17_yRGyny.pdf?source=lsapps",
+      "ministry_or_agency": "YOUTH AFFAIRS AND SPORTS",
+      "state": "Gujarat",
+      "amount_inr": "40000000000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-fee35e2aee5d3889",
+      "title": "[Lok Sabha] Artificial Intelligence Upskilling and Workforce Readiness",
+      "summary": "Official Ministry-signed Lok Sabha PDF answer (SKILL DEVELOPMENT AND ENTREPRENEURSHIP).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS16_MN6bId.pdf?source=lsapps",
+      "ministry_or_agency": "SKILL DEVELOPMENT AND ENTREPRENEURSHIP",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-15",
+      "title": "[Lok Sabha Starred Q.15] Takeover and Upgrading of the ESI Hospital at Mangaluru",
+      "summary": "Official Ministry-signed Lok Sabha Starred Q.15 PDF answer (LABOUR AND EMPLOYMENT). Districts: Dakshin Kannada.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS15_k2Mycu.pdf?source=lsapps",
+      "ministry_or_agency": "LABOUR AND EMPLOYMENT",
+      "state": "Karnataka",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-ee7ad63bf7915261",
+      "title": "[Lok Sabha] Conservation and Beautification of Religious and Historic Sites in Purnia",
+      "summary": "Official Ministry-signed Lok Sabha PDF answer (TOURISM). Districts: Aurangabad, Bhagalpur, Buxar, E. Champaran, Gayaji.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS14_7uWT6T.pdf?source=lsapps",
+      "ministry_or_agency": "TOURISM",
+      "state": "Bihar",
+      "amount_inr": "976100000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-bd0bff0e0fa30cb8",
+      "title": "[Lok Sabha] Promotion of Foreign Tourism in Himalayan States",
+      "summary": "Official Ministry-signed Lok Sabha PDF answer (TOURISM).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS13_SRFKhW.pdf?source=lsapps",
+      "ministry_or_agency": "TOURISM",
+      "state": "Andaman and Nicobar Islands",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-12",
+      "title": "[Lok Sabha Starred Q.12] Digitization and Transcription of Manuscripts",
+      "summary": "Official Ministry-signed Lok Sabha Starred Q.12 PDF answer (CULTURE).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS12_tDr8Q8.pdf?source=lsapps",
+      "ministry_or_agency": "CULTURE",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-11",
+      "title": "[Lok Sabha Starred Q.11] Conservation of Historical Temple Complexes in Madhya Pradesh and Maharashtra",
+      "summary": "Conservation of Historical Temple Complexes in Madhya Pradesh and Maharashtra",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS11_aX2vtA.pdf?source=lsapps",
+      "ministry_or_agency": "CULTURE",
+      "state": "Madhya Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-10",
+      "title": "[Lok Sabha Starred Q.10] Funds under Samagra Shiksha Scheme in Maharashtra",
+      "summary": "Funds under Samagra Shiksha Scheme in Maharashtra",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS10_Cf64QZ.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Education",
+      "state": "Maharashtra",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-9",
+      "title": "[Lok Sabha Starred Q.9] Conservation of Protected Monuments and Archaeological Sites",
+      "summary": "Conservation of Protected Monuments and Archaeological Sites",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS9_kZwFD6.pdf?source=lsapps",
+      "ministry_or_agency": "CULTURE",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-8",
+      "title": "[Lok Sabha Starred Q.8] Enrolment of Minority Students in Higher Education",
+      "summary": "Enrolment of Minority Students in Higher Education",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS8_q47rdT.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Education",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-6",
+      "title": "[Lok Sabha Starred Q.6] Increase in Circulation of Currency",
+      "summary": "Increase in Circulation of Currency",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS6_8hKPT2.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Finance",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-5",
+      "title": "[Lok Sabha Starred Q.5] Seva Bhoj Yojana",
+      "summary": "Seva Bhoj Yojana",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS5_OPtx6q.pdf?source=lsapps",
+      "ministry_or_agency": "CULTURE",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-4",
+      "title": "[Lok Sabha Starred Q.4] Training and Employment under NAPS",
+      "summary": "Training and Employment under NAPS",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS4_cTtRXC.pdf?source=lsapps",
+      "ministry_or_agency": "SKILL DEVELOPMENT AND ENTREPRENEURSHIP",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-3",
+      "title": "[Lok Sabha Starred Q.3] Impact of Inflation on Common Households in Maharashtra",
+      "summary": "Impact of Inflation on Common Households in Maharashtra",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS3_eiqKvW.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Finance",
+      "state": "Maharashtra",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    }
+  ]
+}

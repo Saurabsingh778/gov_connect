@@ -27,6 +27,28 @@ interface FiscalFlowItem {
   notes: string | null;
 }
 
+interface CgaMonthlyActualItem {
+  flow_code: string | null;
+  flow_stage: string;
+  category: string;
+  sub_category: string | null;
+  period: string;
+  budget_estimate_inr: string | null;
+  actual_inr: string;
+  pct_of_be: number | null;
+  notes: string | null;
+  data_provenance?: DataProvenance;
+  cga_actuals?: CgaMonthlyActualsData | null;
+}
+
+interface CgaMonthlyActualsData {
+  fiscal_year: string;
+  latest_period: string | null;
+  source_url: string | null;
+  data_provenance?: DataProvenance;
+  items: CgaMonthlyActualItem[];
+}
+
 interface OverviewData {
   fiscal_year: string;
   estimate_type: string;
@@ -43,6 +65,7 @@ interface OverviewData {
   borrowing_breakdown: FiscalFlowItem[];
   expenditure_breakdown: FiscalFlowItem[];
   data_provenance?: DataProvenance;
+  cga_actuals?: CgaMonthlyActualsData | null;
 }
 
 interface DrilldownNode {
@@ -497,6 +520,59 @@ export default function MoneyFlowPage() {
             </button>
           ))}
         </div>
+
+        {/* Phase 10.1 Live CGA Monthly Accounts Actuals Strip (cga.nic.in) */}
+        {overview?.cga_actuals && overview.cga_actuals.items.length > 0 && (
+          <div className="mb-6 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/90 via-white to-sky-50/70 p-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                  Live CGA Monthly Accounts Actuals ({overview.cga_actuals.latest_period || "YTD"})
+                </span>
+                <ProvenanceBadge provenance={overview.cga_actuals.data_provenance || "OFFICIAL"} size="sm" />
+              </div>
+              {overview.cga_actuals.source_url && (
+                <a
+                  href={overview.cga_actuals.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-emerald-700 hover:underline"
+                >
+                  Source: cga.nic.in ↗
+                </a>
+              )}
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {overview.cga_actuals.items.slice(0, 4).map((item, idx) => (
+                <div
+                  key={`${item.flow_code || item.category}-${idx}`}
+                  className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 shadow-xs"
+                >
+                  <div className="text-[11px] font-semibold text-slate-500 truncate" title={item.category}>
+                    {item.category.replace(" (CGA YTD Actual)", "")}
+                  </div>
+                  <div className="mt-1 flex items-baseline justify-between gap-2">
+                    <span className="text-base font-bold text-slate-900">{fmtLakhCr(item.actual_inr)}</span>
+                    {item.pct_of_be !== null && (
+                      <span className="text-xs font-semibold text-emerald-700">
+                        {item.pct_of_be.toFixed(1)}% BE
+                      </span>
+                    )}
+                  </div>
+                  {item.pct_of_be !== null && (
+                    <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-emerald-500"
+                        style={{ width: `${Math.min(100, Math.max(0, item.pct_of_be))}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
 
         {error && (
           <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">

@@ -42,7 +42,9 @@ type PulseFilterKey =
   | "cag_audit_reports"
   | "prs_parliament_bills"
   | "cppp_gem_tenders"
-  | "rbi_press_releases";
+  | "rbi_press_releases"
+  | "sansad_parliament_qa"
+  | "cga_monthly_accounts";
 
 interface LiveCivicPulseProps {
   onSelectSignal: (signalId: string) => void;
@@ -70,6 +72,10 @@ function tagClasses(tag: string): string {
       return "bg-cyan-50 text-cyan-800 ring-cyan-200";
     case "LEGISLATIVE_BILL":
       return "bg-violet-50 text-violet-700 ring-violet-200";
+    case "PARLIAMENT_DISCLOSURE":
+      return "bg-teal-50 text-teal-800 ring-teal-200";
+    case "FISCAL_ACTUAL":
+      return "bg-blue-50 text-blue-800 ring-blue-200";
     case "LEGAL_GAZETTE":
       return "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200";
     case "POSTING_CHANGE":
@@ -111,6 +117,8 @@ export function LiveCivicPulse({ onSelectSignal }: LiveCivicPulseProps) {
       return signals.filter((s) => s.scraper_code === activeFilter).slice(0, 4);
     }
     const preferredOrder = [
+      "sansad_parliament_qa",
+      "cga_monthly_accounts",
       "pib_press_releases",
       "cag_audit_reports",
       "prs_parliament_bills",
@@ -164,6 +172,8 @@ export function LiveCivicPulse({ onSelectSignal }: LiveCivicPulseProps) {
           {(
             [
               { key: "ALL", label: "All Breaking", icon: Sparkles },
+              { key: "sansad_parliament_qa", label: "Parliament Q&A", icon: Scale },
+              { key: "cga_monthly_accounts", label: "CGA Actuals", icon: IndianRupee },
               { key: "pib_press_releases", label: "PIB Cabinet", icon: Radar },
               { key: "cag_audit_reports", label: "CAG Red-Flags", icon: AlertTriangle },
               { key: "prs_parliament_bills", label: "PRS Bills", icon: Scale },

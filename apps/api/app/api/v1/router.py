@@ -71,6 +71,7 @@ from services.connectors.provenance import (
     PROVENANCE_SAMPLE,
     classify_signal_provenance,
     classify_tender_provenance,
+    classify_workforce_collection_provenance,
 )
 from services.diff_engine.diff_calculator import compute_version_diff
 
@@ -751,6 +752,7 @@ async def get_state_intelligence(
         projects=projects_out,
         signals_count=sig_count,
         signals=signals_out,
+        workforce_provenance=classify_workforce_collection_provenance(wf_rows),
     )
 
 

@@ -103,6 +103,8 @@ class TestPhase9LiveScrapers(unittest.TestCase):
                 "cppp_gem_tenders",
                 "prs_parliament_bills",
                 "gazette_sc_notices",
+                "sansad_parliament_qa",
+                "cga_monthly_accounts",
             },
         )
 

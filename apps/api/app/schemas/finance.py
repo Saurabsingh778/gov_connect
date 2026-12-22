@@ -68,6 +68,7 @@ class MoneyFlowOverviewResponse(BaseModel):
     flow_links: list[FlowGraphLink] = Field(default_factory=list)
     source_doc_id: uuid.UUID | None = None
     data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
+    cga_actuals: "CgaMonthlyActualsResponse | None" = None
 
 
 class QuarterlyTimelinePoint(BaseModel):
@@ -258,3 +259,26 @@ class StateTransfersResponse(BaseModel):
     grand_total_inr: Decimal
     states: list[StateTransferComparisonOut] = Field(default_factory=list)
     data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
+
+
+class CgaMonthlyActualItem(BaseModel):
+    flow_code: str | None = None
+    flow_stage: str
+    category: str
+    sub_category: str | None = None
+    period: str
+    budget_estimate_inr: Decimal | None = None
+    actual_inr: Decimal
+    pct_of_be: float | None = None
+    notes: str | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
+
+
+class CgaMonthlyActualsResponse(BaseModel):
+    fiscal_year: str
+    latest_period: str | None = None
+    source_url: str | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
+    items: list[CgaMonthlyActualItem] = Field(default_factory=list)
+
+MoneyFlowOverviewResponse.model_rebuild()

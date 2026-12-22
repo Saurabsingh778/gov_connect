@@ -1,0 +1,39 @@
+{
+  "scraper_code": "sansad_parliament_qa",
+  "mode": "FALLBACK_CACHE",
+  "items": [
+    {
+      "external_id": "PQA-FALLBACK-01",
+      "title": "[Lok Sabha Unstarred Q.1428] Zone-wise Sanctioned vs Vacant Safety Posts in Indian Railways (2,48,895 Vacant out of 14,78,500 Sanctioned)",
+      "summary": "Ministry of Railways reply detailing Group C track-maintainer, loco-pilot & signalling vacancies across Northern, Eastern and Central Railway zones.",
+      "source_url": "https://sansad.in/ls/questions/questions-and-answers",
+      "ministry_or_agency": "Ministry of Railways",
+      "state": "Uttar Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": null
+    },
+    {
+      "external_id": "PQA-FALLBACK-02",
+      "title": "[Rajya Sabha Unstarred Q.812] Pending MGNREGA Wage & Material Dues across States (Rs. 6,420 crore pending releases in West Bengal, Bihar & Uttar Pradesh)",
+      "summary": "Ministry of Rural Development tabled state-wise pending FTOs, material liabilities, and fund utilization rate of 84.2%.",
+      "source_url": "https://sansad.in/rs/questions/questions-and-answers",
+      "ministry_or_agency": "Ministry of Rural Development",
+      "state": "Bihar",
+      "amount_inr": "64200000000.00",
+      "severity_or_tag": "HIGH_IMPACT",
+      "published_at": null
+    },
+    {
+      "external_id": "PQA-FALLBACK-03",
+      "title": "[Lok Sabha Starred Q.204] Delayed Bharatmala National Highway Projects & Land Acquisition Bottlenecks (42 Highway Projects Delayed, Cost Overrun Rs. 14,850 crore)",
+      "summary": "Ministry of Road Transport & Highways status report covering delayed NH packages in Maharashtra, Rajasthan, and Uttar Pradesh.",
+      "source_url": "https://sansad.in/ls/questions/questions-and-answers",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": "Maharashtra",
+      "amount_inr": "148500000000.00",
+      "severity_or_tag": "HIGH_IMPACT",
+      "published_at": null
+    }
+  ]
+}

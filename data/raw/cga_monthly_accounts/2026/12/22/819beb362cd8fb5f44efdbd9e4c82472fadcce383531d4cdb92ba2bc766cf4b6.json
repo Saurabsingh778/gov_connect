@@ -1,0 +1,61 @@
+{
+  "scraper_code": "cga_monthly_accounts",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "CGA-FY2026-27-YTD_OCT-8ec1e78dcb15faee",
+      "title": "Release of Union Government Accounts upto October 2026",
+      "summary": "Official Controller General of Accounts (CGA) FY2026-27 accounts up to October.",
+      "source_url": "https://cga.nic.in/Circular/Published/10642.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "FISCAL_ACTUAL",
+      "published_at": "2026-12-22T04:21:13.706658+00:00"
+    },
+    {
+      "external_id": "CGA-FY2026-27-YTD_SEP-9dda38622eed96c0",
+      "title": "Release of Union Government Accounts upto September 2026",
+      "summary": "Official Controller General of Accounts (CGA) FY2026-27 accounts up to September.",
+      "source_url": "https://cga.nic.in/Circular/Published/10595.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "FISCAL_ACTUAL",
+      "published_at": "2026-12-22T04:21:13.707117+00:00"
+    },
+    {
+      "external_id": "CGA-FY2026-27-YTD_AUG-9c40241f357ca73e",
+      "title": "Release of Union Government Accounts upto August 2026",
+      "summary": "Official Controller General of Accounts (CGA) FY2026-27 accounts up to August.",
+      "source_url": "https://cga.nic.in/Circular/Published/10549.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "FISCAL_ACTUAL",
+      "published_at": "2026-12-22T04:21:13.707503+00:00"
+    },
+    {
+      "external_id": "CGA-FY2026-27-YTD_JUL-a1007d6a7c1f6298",
+      "title": "Release of Union Government Accounts upto July 2026",
+      "summary": "Official Controller General of Accounts (CGA) FY2026-27 accounts up to July.",
+      "source_url": "https://cga.nic.in/Circular/Published/9492.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "FISCAL_ACTUAL",
+      "published_at": "2026-12-22T04:21:13.707975+00:00"
+    },
+    {
+      "external_id": "CGA-FY2026-27-YTD_JUN-e1df4da6a7fc4446",
+      "title": "Release of Union Government Accounts upto June 2026",
+      "summary": "Official Controller General of Accounts (CGA) FY2026-27 accounts up to June.",
+      "source_url": "https://cga.nic.in/News/Release-of-Union-Government-Accounts-upto-June-2026.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "FISCAL_ACTUAL",
+      "published_at": "2026-12-22T04:21:13.708052+00:00"
+    }
+  ]
+}

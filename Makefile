@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate revision api web web-install web-build prod-build prod-up prod-down backup-db test lint seed wave1 wave2 wave3 phase2 wave4 wave5 wave6 wave7 scrape-live phase5 sdk-list scheduler-once ingest-all db-doc
+.PHONY: up down logs migrate revision api web web-install web-build prod-build prod-up prod-down backup-db test lint seed wave1 wave2 wave3 phase2 wave4 wave5 wave6 wave7 scrape-live phase10-1 phase5 sdk-list scheduler-once ingest-all db-doc
 
 up:
 	docker compose up -d
@@ -89,3 +89,7 @@ wave7:
 
 scrape-live:
 	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline wave7
+
+phase10-1:
+	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline wave7 --scraper sansad_parliament_qa --max-items 20
+	PYTHONPATH=.:apps/api python -m services.connectors.run_pipeline wave7 --scraper cga_monthly_accounts --max-items 12

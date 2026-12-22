@@ -25,6 +25,8 @@ from services.scrapers.engine import (
     parse_rss_feed,
     persist_scraped_batch,
 )
+from services.scrapers.cga_accounts import scrape_cga_accounts_live
+from services.scrapers.parliament_qa import scrape_parliament_qa_live
 
 
 @dataclass(frozen=True)
@@ -1103,6 +1105,22 @@ SCRAPER_REGISTRY: dict[str, ScraperSpec] = {
         signal_type="GAZETTE_JUDGMENT",
         description="Live legal scraper for Supreme Court circulars/judgments and Official Gazette of India (eGazette) statutory rules.",
         runner=scrape_gazette_sc_live,
+    ),
+    "sansad_parliament_qa": ScraperSpec(
+        scraper_code="sansad_parliament_qa",
+        display_name="Parliamentary Q&A Disclosures (Lok Sabha & Rajya Sabha)",
+        portal_url="https://sansad.in/ls/questions/questions-and-answers",
+        signal_type="PARLIAMENT_QA",
+        description="Phase 10.1 PDF & table scraper for Ministry-signed Lok Sabha & Rajya Sabha answers (vacancies, highway delays, MGNREGA dues) upgrading /workforce & /states/[state] to OFFICIAL.",
+        runner=scrape_parliament_qa_live,
+    ),
+    "cga_monthly_accounts": ScraperSpec(
+        scraper_code="cga_monthly_accounts",
+        display_name="CGA Live Monthly Union Accounts (cga.nic.in)",
+        portal_url="https://cga.nic.in/MonthlyReport/Published/",
+        signal_type="CGA_MONTHLY_ACTUAL",
+        description="Phase 10.1 live scraper for Controller General of Accounts monthly Union receipts, capex burn vs. BE, and fiscal deficit actuals upgrading /money-flow to OFFICIAL.",
+        runner=scrape_cga_accounts_live,
     ),
 }
 

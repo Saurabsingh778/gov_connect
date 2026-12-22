@@ -35,6 +35,8 @@ from services.scrapers.portals import (  # noqa: E402
     _fallback_prs_bills_items,
     _fallback_rbi_items,
 )
+from services.scrapers.cga_accounts import _fallback_cga_accounts_items  # noqa: E402
+from services.scrapers.parliament_qa import _fallback_parliament_qa_items  # noqa: E402
 
 
 class _DummyClient:
@@ -81,6 +83,8 @@ class TestProvenanceAndProductionGuards(unittest.TestCase):
             _fallback_cppp_gem_items,
             _fallback_prs_bills_items,
             _fallback_gazette_sc_items,
+            _fallback_parliament_qa_items,
+            _fallback_cga_accounts_items,
         )
         for gen in fallback_generators:
             items = gen()

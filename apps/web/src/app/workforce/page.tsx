@@ -47,6 +47,7 @@ interface WorkforceStrengthItem {
   pay_and_allowances_inr: string | null;
   as_of_date: string | null;
   notes: string | null;
+  data_provenance?: DataProvenance;
 }
 
 interface WorkforceOverview {
@@ -65,6 +66,7 @@ interface WorkforceOverview {
   group_breakdown: GroupStrengthSummary[];
   top_vacant_entities: WorkforceStrengthItem[];
   top_filled_entities: WorkforceStrengthItem[];
+  official_disclosures_count?: number;
   data_provenance?: DataProvenance;
 }
 
@@ -360,6 +362,11 @@ export default function WorkforcePage() {
               Phase 8 · Public Workforce &amp; Establishment Intelligence
             </div>
             <ProvenanceBadge provenance={overview?.data_provenance || "ESTIMATE"} size="sm" />
+            {overview && (overview.official_disclosures_count ?? 0) > 0 && (
+              <span className="inline-flex items-center rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-inset ring-teal-200">
+                {overview.official_disclosures_count} Parliament Q&amp;A Verified
+              </span>
+            )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
             Public Employee Strength, Pay &amp; Postings
@@ -622,6 +629,7 @@ export default function WorkforcePage() {
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2">
                               <span className="font-medium text-slate-900">{row.ministry_or_state}</span>
+                              <ProvenanceBadge provenance={row.data_provenance || "ESTIMATE"} size="xs" />
                               {row.demand_no && (
                                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                                   {row.demand_no}

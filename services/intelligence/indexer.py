@@ -66,6 +66,83 @@ def _upsert_chunk(
     return True
 
 
+
+def index_scraped_signals(session: Session, signals: list[ScrapedSignal]) -> int:
+    """Idempotently index a batch of ScrapedSignal rows (including Phase 10.1 Parliament Q&A & CGA actuals)."""
+    indexed = 0
+    for s in signals:
+        meta = dict(s.raw_metadata_json or {})
+        extra_bits: list[str] = []
+
+        # Enrich with Parliamentary Q&A structured facts (house, Q.no, districts, vacancies, scheme dues)
+        if s.signal_type == "PARLIAMENT_QA":
+            house = str(meta.get("house") or "").replace("_", " ")
+            q_no = meta.get("question_no")
+            if house or q_no:
+                extra_bits.append(f"{house} Question {q_no or ''}".strip())
+            districts = meta.get("districts")
+            if isinstance(districts, list) and districts:
+                extra_bits.append("Districts: " + ", ".join(str(d) for d in districts[:10]))
+            wf = meta.get("workforce_disclosure")
+            if isinstance(wf, dict) and wf.get("sanctioned_strength"):
+                extra_bits.append(
+                    f"Sanctioned {wf['sanctioned_strength']} Filled {wf.get('filled_strength')} "
+                    f"Vacant {wf.get('vacant_strength')} ({wf.get('vacancy_rate_pct')}% vacancy)"
+                )
+            sd = meta.get("scheme_dues")
+            if isinstance(sd, dict) and sd.get("scheme_name"):
+                extra_bits.append(f"Scheme {sd['scheme_name']} utilization {sd.get('utilization_pct') or ''}%")
+            hd = meta.get("highway_delays")
+            if isinstance(hd, dict) and hd.get("delayed_projects_count"):
+                extra_bits.append(f"{hd['delayed_projects_count']} delayed highway projects")
+
+        # Enrich with CGA Monthly Accounts actuals
+        if s.signal_type == "CGA_MONTHLY_ACTUAL":
+            cga = meta.get("cga_metrics")
+            if isinstance(cga, dict):
+                for m_key in ("total_receipts", "total_expenditure", "capital_expenditure", "fiscal_deficit"):
+                    m_val = cga.get(m_key)
+                    if isinstance(m_val, dict) and m_val.get("actual_cr") is not None:
+                        pct = f" ({m_val['pct_of_be']}% of BE)" if m_val.get("pct_of_be") is not None else ""
+                        extra_bits.append(f"{m_key.replace('_', ' ')} Rs {m_val['actual_cr']} Cr{pct}")
+
+        title = f"[{s.severity_or_tag}] {s.title}"
+        content = " ".join(
+            part
+            for part in (
+                s.scraper_code,
+                s.signal_type,
+                s.ministry_or_agency or "",
+                s.state or "",
+                f"INR {s.amount_inr}" if s.amount_inr is not None else "",
+                s.summary or "",
+                *extra_bits,
+            )
+            if part
+        )
+        _upsert_chunk(
+            session,
+            entity_type="SCRAPED_SIGNAL",
+            entity_id=s.signal_id,
+            title=title,
+            content=content,
+            metadata={
+                "scraper_code": s.scraper_code,
+                "signal_type": s.signal_type,
+                "severity": s.severity_or_tag,
+                "state": s.state,
+                "districts": meta.get("districts") if isinstance(meta.get("districts"), list) else None,
+                "house": meta.get("house"),
+                "question_no": meta.get("question_no"),
+                "data_provenance": meta.get("data_provenance") or "OFFICIAL",
+                "value_inr": str(s.amount_inr) if s.amount_inr is not None else None,
+                "source_url": s.source_url,
+            },
+        )
+        indexed += 1
+    return indexed
+
+
 def index_all_search_chunks(session: Session) -> dict[str, int]:
     """Idempotently index all live tenders, projects, and official directory records into `search_chunks`."""
     dept_by_id = {
@@ -273,35 +350,7 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
         )
         counts["circulars_indexed"] += 1
 
-    for s in session.execute(select(ScrapedSignal)).scalars().all():
-        title = f"[{s.severity_or_tag}] {s.title}"
-        content = " ".join(
-            part
-            for part in (
-                s.scraper_code,
-                s.signal_type,
-                s.ministry_or_agency or "",
-                s.state or "",
-                f"INR {s.amount_inr}" if s.amount_inr is not None else "",
-                s.summary or "",
-            )
-            if part
-        )
-        _upsert_chunk(
-            session,
-            entity_type="SCRAPED_SIGNAL",
-            entity_id=s.signal_id,
-            title=title,
-            content=content,
-            metadata={
-                "scraper_code": s.scraper_code,
-                "signal_type": s.signal_type,
-                "severity": s.severity_or_tag,
-                "state": s.state,
-                "source_url": s.source_url,
-            },
-        )
-        counts["signals_indexed"] += 1
+    counts["signals_indexed"] = index_scraped_signals(session, list(session.execute(select(ScrapedSignal)).scalars().all()))
 
     session.commit()
     return counts

@@ -36,6 +36,11 @@ from app.schemas.workforce import (
     WorkforceOverviewResponse,
     WorkforceStrengthOut,
 )
+from services.connectors.provenance import (
+    PROVENANCE_OFFICIAL,
+    classify_workforce_collection_provenance,
+    classify_workforce_row_provenance,
+)
 from services.connectors.wave6.workforce_connector import WORKFORCE_FISCAL_YEARS
 
 workforce_router = APIRouter()
@@ -136,6 +141,7 @@ async def get_workforce_overview(
                 pay_and_allowances_inr=Decimal(str(vals["pay"])),
                 as_of_date=sample.as_of_date,
                 notes=sample.notes,
+                data_provenance=classify_workforce_row_provenance(notes=sample.notes),
             )
         )
 
@@ -183,6 +189,10 @@ async def get_workforce_overview(
         group_breakdown=group_breakdown,
         top_vacant_entities=top_vacant,
         top_filled_entities=top_filled,
+        official_disclosures_count=sum(
+            1 for r in rows if classify_workforce_row_provenance(notes=r.notes) == PROVENANCE_OFFICIAL
+        ),
+        data_provenance=classify_workforce_collection_provenance(rows),
     )
 
 
@@ -240,7 +250,12 @@ async def list_workforce_strength(
         total=total,
         page=page,
         page_size=page_size,
-        items=[WorkforceStrengthOut.model_validate(r) for r in rows],
+        items=[
+            WorkforceStrengthOut.model_validate(r).model_copy(
+                update={"data_provenance": classify_workforce_row_provenance(notes=r.notes)}
+            )
+            for r in rows
+        ],
     )
 
 

@@ -18,7 +18,15 @@ from app.db.models import (
     StateFiscalTransfer,
 )
 from app.db.session import get_db
+from services.connectors.provenance import (
+    PROVENANCE_ESTIMATE,
+    PROVENANCE_OFFICIAL,
+    classify_fiscal_collection_provenance,
+    classify_fiscal_flow_provenance,
+)
 from app.schemas.finance import (
+    CgaMonthlyActualItem,
+    CgaMonthlyActualsResponse,
     DisbursementTrancheOut,
     DrilldownNodeOut,
     FiscalFlowOut,
@@ -103,9 +111,50 @@ async def get_money_flow_overview(
         )
     ).scalars().all()
 
-    earnings = [FiscalFlowOut.model_validate(r) for r in annual_rows if r.flow_stage == "EARNING"]
-    borrowings = [FiscalFlowOut.model_validate(r) for r in annual_rows if r.flow_stage == "BORROWING"]
-    expenditures = [FiscalFlowOut.model_validate(r) for r in annual_rows if r.flow_stage == "EXPENDITURE"]
+    def _to_flow_out(r: FiscalFlow) -> FiscalFlowOut:
+        out = FiscalFlowOut.model_validate(r)
+        out.data_provenance = classify_fiscal_flow_provenance(estimate_type=r.estimate_type, notes=r.notes)
+        return out
+
+    earnings = [_to_flow_out(r) for r in annual_rows if r.flow_stage == "EARNING"]
+    borrowings = [_to_flow_out(r) for r in annual_rows if r.flow_stage == "BORROWING"]
+    expenditures = [_to_flow_out(r) for r in annual_rows if r.flow_stage == "EXPENDITURE"]
+
+    cga_rows = (
+        await db.execute(
+            select(FiscalFlow)
+            .where(
+                FiscalFlow.fiscal_year == selected_fy,
+                FiscalFlow.estimate_type == "CGA_MONTHLY_ACTUAL",
+            )
+            .order_by(FiscalFlow.created_at.desc(), FiscalFlow.amount_inr.desc())
+        )
+    ).scalars().all()
+    cga_summary: CgaMonthlyActualsResponse | None = None
+    if cga_rows:
+        latest_period = cga_rows[0].period
+        latest_cga = [r for r in cga_rows if r.period == latest_period]
+        cga_summary = CgaMonthlyActualsResponse(
+            fiscal_year=selected_fy,
+            latest_period=latest_period,
+            source_url="https://cga.nic.in/MonthlyReport/Published/",
+            data_provenance=PROVENANCE_OFFICIAL,
+            items=[
+                CgaMonthlyActualItem(
+                    flow_code=r.flow_code,
+                    flow_stage=r.flow_stage,
+                    category=r.category,
+                    sub_category=r.sub_category,
+                    period=r.period,
+                    budget_estimate_inr=r.budget_estimate_inr,
+                    actual_inr=r.actual_inr if r.actual_inr is not None else r.amount_inr,
+                    pct_of_be=r.share_pct,
+                    notes=r.notes,
+                    data_provenance=PROVENANCE_OFFICIAL,
+                )
+                for r in latest_cga
+            ],
+        )
 
     total_earnings = sum((r.amount_inr for r in earnings), Decimal("0"))
     total_borrowings = sum((r.amount_inr for r in borrowings), Decimal("0"))
@@ -183,6 +232,8 @@ async def get_money_flow_overview(
         expenditure_breakdown=expenditures,
         flow_links=flow_links,
         source_doc_id=source_doc_id,
+        data_provenance=classify_fiscal_collection_provenance(annual_rows, has_cga_actuals=bool(cga_rows)),
+        cga_actuals=cga_summary,
     )
 
 
@@ -706,3 +757,54 @@ async def export_fiscal_flows(
             headers={"Content-Disposition": 'attachment; filename="govconnect_deep_money_flow_10yr.csv"'},
         )
     return JSONResponse(content={"count": len(records), "items": records})
+
+
+@finance_router.get("/finance/cga-actuals", response_model=CgaMonthlyActualsResponse, tags=["finance"])
+async def get_cga_monthly_actuals(
+    fy: str | None = Query(default=None, description="Fiscal year (e.g. FY2026-27)"),
+    fiscal_year: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> CgaMonthlyActualsResponse:
+    """Return Phase 10.1 live CGA Monthly Accounts actuals (Receipts, Capex Burn vs BE, Fiscal Deficit)."""
+    selected_fy = normalize_fy(fy or fiscal_year, default="FY2026-27")
+    rows = (
+        await db.execute(
+            select(FiscalFlow)
+            .where(
+                FiscalFlow.fiscal_year == selected_fy,
+                FiscalFlow.estimate_type == "CGA_MONTHLY_ACTUAL",
+            )
+            .order_by(FiscalFlow.created_at.desc(), FiscalFlow.amount_inr.desc())
+        )
+    ).scalars().all()
+    if not rows:
+        return CgaMonthlyActualsResponse(
+            fiscal_year=selected_fy,
+            latest_period=None,
+            source_url="https://cga.nic.in/MonthlyReport/Published/",
+            data_provenance=PROVENANCE_ESTIMATE,
+            items=[],
+        )
+    latest_period = rows[0].period
+    latest_rows = [r for r in rows if r.period == latest_period]
+    return CgaMonthlyActualsResponse(
+        fiscal_year=selected_fy,
+        latest_period=latest_period,
+        source_url="https://cga.nic.in/MonthlyReport/Published/",
+        data_provenance=PROVENANCE_OFFICIAL,
+        items=[
+            CgaMonthlyActualItem(
+                flow_code=r.flow_code,
+                flow_stage=r.flow_stage,
+                category=r.category,
+                sub_category=r.sub_category,
+                period=r.period,
+                budget_estimate_inr=r.budget_estimate_inr,
+                actual_inr=r.actual_inr if r.actual_inr is not None else r.amount_inr,
+                pct_of_be=r.share_pct,
+                notes=r.notes,
+                data_provenance=PROVENANCE_OFFICIAL,
+            )
+            for r in latest_rows
+        ],
+    )

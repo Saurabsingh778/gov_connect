@@ -134,6 +134,10 @@ function severityBadge(tag: string): string {
       return "bg-cyan-50 text-cyan-800 ring-cyan-200";
     case "LEGISLATIVE_BILL":
       return "bg-violet-50 text-violet-700 ring-violet-200";
+    case "PARLIAMENT_DISCLOSURE":
+      return "bg-teal-50 text-teal-800 ring-teal-200";
+    case "FISCAL_ACTUAL":
+      return "bg-blue-50 text-blue-800 ring-blue-200";
     case "LEGAL_GAZETTE":
       return "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200";
     case "HIGH_IMPACT":
@@ -325,7 +329,7 @@ export default function ScrapersMissionControlPage() {
       ? signals.filter((s) => s.severity_or_tag === "AUDIT_RED_FLAG" || s.severity_or_tag === "SOVEREIGN_DEBT")
       : signals;
 
-  const totalPortals = statusData?.total_scrapers ?? 7;
+  const totalPortals = statusData?.total_scrapers ?? 9;
 
   return (
     <div className="space-y-6">

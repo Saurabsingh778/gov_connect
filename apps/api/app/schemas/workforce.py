@@ -144,6 +144,7 @@ class WorkforceOverviewResponse(BaseModel):
     group_breakdown: list[GroupStrengthSummary]
     top_vacant_entities: list[WorkforceStrengthOut]
     top_filled_entities: list[WorkforceStrengthOut]
+    official_disclosures_count: int = 0
     data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "ESTIMATE"
 
 

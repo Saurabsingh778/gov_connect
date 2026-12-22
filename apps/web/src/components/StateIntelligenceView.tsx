@@ -149,6 +149,10 @@ function severityClasses(tag: string): string {
       return "bg-cyan-50 text-cyan-800 ring-cyan-200";
     case "LEGISLATIVE_BILL":
       return "bg-violet-50 text-violet-700 ring-violet-200";
+    case "PARLIAMENT_DISCLOSURE":
+      return "bg-teal-50 text-teal-800 ring-teal-200";
+    case "FISCAL_ACTUAL":
+      return "bg-blue-50 text-blue-800 ring-blue-200";
     default:
       return "bg-slate-100 text-slate-600 ring-slate-200";
   }

@@ -125,7 +125,7 @@ async def get_scrapers_status(db: AsyncSession = Depends(get_db)) -> ScrapersSta
 async def trigger_live_scrape(
     scraper_code: str = Query(
         default="all",
-        description="Scraper code (pib_press_releases, rbi_press_releases, cag_audit_reports, dopt_pesb_postings, cppp_gem_tenders, prs_parliament_bills, gazette_sc_notices, or 'all')",
+        description="Scraper code (pib_press_releases, rbi_press_releases, cag_audit_reports, dopt_pesb_postings, cppp_gem_tenders, prs_parliament_bills, gazette_sc_notices, sansad_parliament_qa, cga_monthly_accounts, or 'all')",
     ),
     max_items: int = Query(default=20, ge=1, le=50),
     allow_sample: bool | None = Query(default=None, description="Allow offline sample fallback (always blocked in production)"),

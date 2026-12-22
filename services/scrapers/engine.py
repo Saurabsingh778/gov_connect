@@ -486,6 +486,26 @@ def persist_scraped_batch(
                 _add_link(signal_id, "FISCAL_FLOW", flow_id, "IMPACTS_FISCAL_FLOW", 0.85)
                 break
 
+    # Phase 10.1 Cross-Wiring: strictly upgrade WorkforceStrength / FiscalFlow on OFFICIAL scrapes only
+    crosswire_stats: dict[str, int] = {}
+    if mode != "FALLBACK_CACHE" and persisted_signals:
+        if scraper_code == "sansad_parliament_qa":
+            try:
+                from services.scrapers.parliament_qa import upgrade_workforce_from_parliament_qa
+
+                crosswire_stats = upgrade_workforce_from_parliament_qa(session, persisted_signals, raw_doc.doc_id)
+                links_created += int(crosswire_stats.get("entity_links_created", 0))
+            except Exception:
+                crosswire_stats = {}
+        elif scraper_code == "cga_monthly_accounts":
+            try:
+                from services.scrapers.cga_accounts import upgrade_fiscal_flows_from_cga
+
+                crosswire_stats = upgrade_fiscal_flows_from_cga(session, persisted_signals, raw_doc.doc_id)
+                links_created += int(crosswire_stats.get("entity_links_created", 0))
+            except Exception:
+                crosswire_stats = {}
+
     if mode == "LIVE_FAILED":
         status = "FAILED"
     else:
@@ -523,6 +543,15 @@ def persist_scraped_batch(
         except Exception:
             watchlist_alerts_created = 0
 
+    if persisted_signals and scraper_code in ("sansad_parliament_qa", "cga_monthly_accounts"):
+        try:
+            from services.intelligence.indexer import index_scraped_signals
+
+            index_scraped_signals(session, persisted_signals)
+            session.commit()
+        except Exception:
+            pass
+
     return {
         "scraper_code": scraper_code,
         "mode": mode,
@@ -534,6 +563,7 @@ def persist_scraped_batch(
         "items_updated": items_updated,
         "entity_links_created": links_created,
         "watchlist_alerts_created": watchlist_alerts_created,
+        "crosswire_stats": crosswire_stats,
         "duration_ms": duration_ms,
         "error_message": error_message,
     }
