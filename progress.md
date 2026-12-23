@@ -1,10 +1,10 @@
 # GovConnect — Engineering Progress Tracker
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 **Repository:** `https://github.com/Saurabsingh778/gov_connect.git`
 
-**Current Milestone:** Phase 10.2 (Contractor Award & Debarment Intelligence — CPPP AOC + Debarment Watchlists, Risk Scoring, Agency HHI Concentration & `/contractors` Explorer) Completed & Tested (124/124 pytest, 0 ruff errors)
+**Current Milestone:** Phase 10.3 (District Drill-Down, Environmental Clearances & NHAI Land Gazettes — 3/3 Portals `LIVE_HTTP` `200 OK` / `OFFICIAL`, `/clearances` & `/states/[state]` UI) Completed & Live Verified (146/146 pytest, 0 ruff errors, 16/16 Next.js routes)
 
 ## 1. Phase Roadmap Overview
 
@@ -24,12 +24,12 @@
 | **Phase 9.2** | Expanded 7-Portal Live Scraper Fleet (+ CPPP/GeM Tenders, PRS Parliament Bills, Gazette/Supreme Court) & Bidirectional Hindi ↔ English Translation Engine | **Completed** | 73/73 pytest, **6/7** portals `LIVE_RSS`/`LIVE_HTTP` (**108 signals** indexed, **547 total** search chunks) |
 | **Phase 9.3** | UI & Cross-Wiring Upgrade (Homepage Live Civic Pulse, Unified 36-State Intelligence Drill-Down, Signal Detail & Entity Graph Drawer, Wave 7 → Phase 5 Watchlist Auto-Alerts + Navbar Badge) | **Completed** | **81/81** pytest, `make lint` clean, `make web-build` clean (`/states/[state]` added); light-theme contrast verified |
 | **Phase 9.4** | API Security & Rate-Limit Hardening + Centralized Data Provenance (`OFFICIAL` / `ESTIMATE` / `SAMPLE`) & Production Sample Guard | **Completed** | **91/91** pytest (`2.05s`), `make lint` (**0 errors**), `make web-build` clean; XFF & forged-key rate-limit bypasses closed |
-| **Phase 10.1** | Parliamentary Q&A PDF Scraper (`sansad.in/ls`, `sansad.in/rs`) + Live CGA Monthly Accounts (`cga.nic.in`), Dynamic `ESTIMATE → OFFICIAL` Upgrades, Phase 5 RAG Q&A Citations & UI Integration | **Completed** | **104/104** pytest (`1.74s`), `make lint` (**0 errors**), `make web-build` clean; live `sansad_parliament_qa` (**9 workforce rows upgraded**) & `cga_monthly_accounts` (**28 CGA rows upserted, 28 annual flows upgraded**) |
-| **Phase 10.2** | Contractor Award & Debarment Graph (`eprocure.gov.in` AOC & GeM DataTables Debarment API) + `/contractors` Explorer | **Completed (Live Verified)** | Migration `0009_phase10_contractors`, both `cppp_award_of_contract` & `debarment_watchlists` **`LIVE_HTTP` `200 OK` (`OFFICIAL`)**; **127/127** pytest, `next build` clean (15/15 routes) |
-| **Phase 10.3** | District Drill-Down (PMGSY `omms.nic.in`, `mplads.gov.in`, `egramswaraj.gov.in`) + PARIVESH Clearances & NHAI 3A/3D Land Gazettes (`parivesh.nic.in`, `egazette.gov.in`) | **Completed** | Migration `0010_phase10_3_districts`, 14-portal registry, `/api/v1/districts/*` & `/api/v1/clearances/*`, `/clearances` UI + District Drill-Down on `/states/[state]`, **143/143** pytest, `make lint` **0 errors** |
-| **Phase 10.4** | Live RBI Weekly SDL & G-Sec Borrowing Yields (`rbi.org.in` weekly SDL auctions) | **Planned** | State borrowing yields & spread telemetry wired into `/money-flow` & `/states/[state]` |
-| **Phase 10.5** | Regulatory & Tribunal Orders (`cci.gov.in` bid-rigging orders, `greentribunal.gov.in` NGT stays, `cercind.gov.in` tariff rulings) | **Planned** | CCI cartel orders → Contractors/Tenders & NGT stays → Projects/PARIVESH |
-| **Phase 10.6** | 9/9 Live Portal Parity (`gazette_sc_notices` live feed) & Production Deployment Ops | **Planned** | `docker-compose.prod.yml` with `APP_ENV=production`, `ADMIN_API_KEY`, `TIER_1_HOURLY` scheduler & HMAC webhook monitoring |
+| **Phase 10.1** | Parliamentary Q&A PDF Scraper (`sansad.in/ls`, `sansad.in/rs`) + Live CGA Monthly Accounts (`cga.nic.in`), Dynamic `ESTIMATE → OFFICIAL` Upgrades, Phase 5 RAG Q&A Citations & UI Integration | **Completed (Live Verified)** | **104/104** pytest (`1.74s`), `make lint` (**0 errors**), `make web-build` clean; live `sansad_parliament_qa` (**9 workforce rows upgraded**) & `cga_monthly_accounts` (**28 CGA rows upserted, 28 annual flows upgraded**) |
+| **Phase 10.2** | Contractor Award & Debarment Graph (`eprocure.gov.in` AOC & GeM DataTables Debarment API) + `/contractors` Explorer | **Completed (Live Verified)** | Migration `0009_phase10_contractors`; `cppp_award_of_contract` & `debarment_watchlists` **`LIVE_HTTP` `200 OK` (`OFFICIAL`)** (`20` debarments, `74` entity links); **127/127** pytest, `next build` clean (15/15 routes) |
+| **Phase 10.3** | District Drill-Down (`egramswaraj.gov.in`) + MoEFCC Clearances (`environmentclearance.nic.in`) + NHAI 3A/3D Land Gazettes (`egazette.gov.in`) | **Completed (Live Verified)** | Migration `0010_phase10_3_districts`; **3/3 portals `LIVE_HTTP` `200 OK` (`OFFICIAL`)** (`district_works: 25`, `clearances: 24`, `land_gazettes: 1`, `signals: 282`); **146/146** pytest (`1.56s`), `ruff` **0 errors**, **16/16** Next.js routes |
+| **Phase 10.4** | Live RBI Weekly SDL & G-Sec Borrowing Yields (`rbi.org.in` weekly SDL auctions) | **Planned (Next)** | State borrowing yields & spread telemetry wired into `/money-flow` & `/states/[state]` |
+| **Phase 10.5** | Regulatory & Tribunal Orders (`cci.gov.in` bid-rigging orders, `greentribunal.gov.in` NGT stays, `cercind.gov.in` tariff rulings) | **Planned** | CCI cartel orders → Contractors/Tenders & NGT stays → Projects/Clearances |
+| **Phase 10.6** | Full 14/14 Live Portal Parity (`gazette_sc_notices` live feed) & Production Deployment Ops | **Planned** | `docker-compose.prod.yml` with `APP_ENV=production`, `ADMIN_API_KEY`, `TIER_1_HOURLY` scheduler & HMAC webhook monitoring |
 
 ## 2. Completed Work Breakdown
 
@@ -67,43 +67,54 @@
 * **Centralized Data Provenance & Production Guard (`services/connectors/provenance.py`, `ProvenanceBadge.tsx`):**
   * Every record is explicitly classified as `OFFICIAL`, `ESTIMATE`, or `SAMPLE` (zero DB migrations) and badged across the UI (`LiveCivicPulse`, `SignalDetailDrawer`, `StateIntelligenceView`, `/scrapers`, `/tenders`, `/money-flow`, `/workforce`).
   * `APP_ENV=production` and scheduled worker runs (`TIER_1_HOURLY`) block `SAMPLE` ingestion (`SKIPPED_NO_OFFICIAL_FEED` for Wave 4 without `WAVE4_FEED_FILE`; `LIVE_FAILED` with 0 saved signals when live scrapers fail) and exclude `SAMPLE` records from API responses.
-  * Removed `datetime.now(timezone.utc)` stamping from all 7 scraper fallback generators (`published_at=None`).
+  * Removed `datetime.now(timezone.utc)` stamping from all scraper fallback generators (`published_at=None`).
 
 ### Phase 10.1: Parliamentary Q&A PDF Scraper (`sansad.in`) + Live CGA Monthly Accounts (`cga.nic.in`)
 * **Parliamentary Q&A Scraper (`services/scrapers/parliament_qa.py`, `sansad_parliament_qa`):** Pools 4 pages (`400` recent 18th Lok Sabha questions covering the full weekly ministry rotation) from `sansad.in/api_ls/question/qetFilteredQuestionsAns` plus Rajya Sabha Government Assurances, prioritizes core workforce/vacancy ministries (`Railways`, `Home Affairs`, `Defence`, `DoPT`, `Finance`, `Communications`, `Health`, `Education`), downloads Ministry-signed PDFs (`pdfplumber` + multi-row annexure header parsing), DPDP-scrubs content, and upgrades matching `workforce_strength` rows (`ESTIMATE` → `OFFICIAL`, **9 rows upgraded live**) strictly from live non-fallback runs.
 * **Live CGA Monthly Accounts Scraper (`services/scrapers/cga_accounts.py`, `cga_monthly_accounts`):** Scrapes Controller General of Accounts (`cga.nic.in/MonthlyReport/Published/{month}/{fy}.aspx`), automatically follows embedded `/writereaddata/MonthAccount/.../DATA*.htm` iframes, parses serial-numbered *Union Government Accounts at a Glance* tables & Provisional Accounts, and upgrades `fiscal_flows` (**28 CGA rows upserted & 28 annual flows upgraded live**) from `ESTIMATE` to `OFFICIAL` strictly from live non-fallback runs.
-* **Engine, Provenance & Phase 5 RAG Cross-Wiring:** Registered both portals in `SCRAPER_REGISTRY` (9 portals total), wired automatic `workforce_strength` / `fiscal_flows` upgrades + incremental `search_chunks` indexing in `services/scrapers/engine.py`, added dynamic collection/row provenance helpers in `services/connectors/provenance.py`, and upgraded `services/intelligence/rag_qa.py` to cite `PARLIAMENT_QA` and `CGA_MONTHLY_ACTUAL` records.
-* **API & Frontend Updates:** Added `GET /api/v1/finance/cga-actuals`, dynamic `data_provenance` & `cga_actuals` on `/api/v1/finance/overview`, `official_disclosures_count` & dynamic provenance on `/api/v1/workforce/overview` and `/api/v1/geo/states/{state}/intelligence`, Live CGA Monthly Actuals strip on `/money-flow`, per-row provenance badges + official count on `/workforce`, and portal filters/badges on `/scrapers`, `LiveCivicPulse`, and `StateIntelligenceView`. Added `make phase10-1`.
+* **API & Frontend Updates:** Added `GET /api/v1/finance/cga-actuals`, dynamic `data_provenance` & `cga_actuals` on `/api/v1/finance/overview`, `official_disclosures_count` on `/api/v1/workforce/overview`, Live CGA Monthly Actuals strip on `/money-flow`, and `make phase10-1`.
 
-## 3. Verified Live Metrics (2026-12-22)
+### Phase 10.2: Contractor Award & Debarment Intelligence ("Follow the Contractor")
+* **Migration:** `0009_phase10_contractors` — added `contractors`, `contract_awards`, and `debarment_orders`.
+* **Live Scrapers (`services/scrapers/contractors.py`, `PoliteLiveScraper.post_form()`):**
+  * `cppp_award_of_contract`: live `eprocure.gov.in/epublish/app?page=ResultOfTenders&service=page` parser (`LIVE_HTTP` `200 OK`, `OFFICIAL`).
+  * `debarment_watchlists`: live GeM DataTables JSON API (`POST https://gem.gov.in/defaulter/get_seller_data`) for `Buyer_Specific_Debarment` & `Overall_GeMSuspension` (`LIVE_HTTP` `200 OK`, `OFFICIAL`, 20 new contractors/debarments, 74 `entity_links`).
+* **Risk Scoring, Concentration & UI:** Implemented multi-factor contractor risk scoring (active debarment, awarded-while-debarred, single-bid flags, CAG red-flags), agency HHI concentration analytics, Watchlist red-flag filters, Phase 5 RAG Q&A citations, `/api/v1/contractors/*`, `/api/v1/exports/contractors`, `/contractors` explorer UI, and `make phase10-2`.
 
-* **Backend Tests (`make test`):** **104 passed, 0 failed** (`1.74s` on Python 3.11.18 / pytest 9.2.0) — including `test_phase10_1_parliament_cga.py` (12 tests), `test_ui_crosswiring_upgrade.py`, and `test_security_and_provenance.py`.
-* **Lint (`make lint`):** `ruff check apps/api services tests` — **0 errors**.
-* **Frontend Build (`make web-build`):** `tsc --noEmit` + `next build` clean across all **14 routes** (including `/money-flow`, `/workforce`, `/scrapers`, `/states/[state]`).
-* **Phase 10.1 Live Cross-Wiring (`make phase10-1`):**
-  * **`sansad_parliament_qa`:** `LIVE_HTTP` `200 OK` (`OFFICIAL`) — **20 live items**, **29 `entity_links`**, **`workforce_rows_upgraded: 9`**, `error_message: null`.
-  * **`cga_monthly_accounts`:** `LIVE_HTTP` `200 OK` (`OFFICIAL`) — **4 live monthly reports** via `cga.nic.in` iframes, **`cga_rows_upserted: 28`**, **`annual_flows_upgraded: 28`**, `error_message: null`.
-* **Live Scraper Fleet (`make wave7`):** **8/9 portals live (`200 OK`)** (`PIB`, `RBI`, `CAG`, `PESB`, `CPPP/GeM`, `PRS Bills`, `Parliament Q&A`, `CGA Monthly Accounts`).
+### Phase 10.3: District Drill-Down, Environmental Clearances & NHAI Land Gazettes
+* **Migration:** `0010_phase10_3_districts` — added `district_works`, `environmental_clearances`, and `land_gazette_notices`.
+* **Live Scrapers (`services/scrapers/districts_clearances.py`, 14-portal `SCRAPER_REGISTRY`):**
+  * `district_works_portals`: live eGramSwaraj JSON feed (`https://egramswaraj.gov.in/ongoingActivityStateReport.do?year=2026-2027`) with `parse_egramswaraj_json_items()` (`LIVE_HTTP` `200 OK`, `OFFICIAL`, `20` items in `1,273 ms`).
+  * `parivesh_clearances`: live MoEFCC EC transfer disclosures (`https://environmentclearance.nic.in/report/transferofecvesting1.aspx`) with exact 9-column extraction (`LIVE_HTTP` `200 OK`, `OFFICIAL`, `20` items in `1,438 ms`).
+  * `nhai_land_gazettes`: live `https://egazette.gov.in/` parser (`LIVE_HTTP` `200 OK`, `OFFICIAL`, `917 ms`) extracting highway codes (`NH-44`, `NE-4`, etc.), Section 3A/3D/RFCTLARR stage, villages, and hectares.
+* **Bottleneck Pipeline, Cross-Wiring & UI:** Added `compute_clearance_stall_status()`, `compute_bottleneck_pipeline()` (`Clearance → Land Gazette 3A/3D → Tender → Capex Project`), `crosswire_districts_clearances_from_signals()`, Phase 5 search indexing & RAG Q&A citations, Watchlist `district` & `stalled_clearances_only` filters, `/api/v1/districts/*`, `/api/v1/clearances/*`, `/clearances` explorer page, `StateDistrictDrilldown.tsx` embedded on `/states/[state]`, and `make phase10-3`.
+
+## 3. Verified Live Metrics (2026-12-23)
+
+* **Backend Tests (`make test`):** **146 passed, 0 failed** (`1.56s` on Python 3.11.18 / pytest 9.2.0) — covering Phases 0–10.3 including `test_phase10_1_parliament_cga.py`, `test_phase10_2_contractors.py`, and `test_phase10_3_districts_clearances.py`.
+* **Lint (`make lint`):** `ruff check apps/api services tests` — **All checks passed (0 errors)**.
+* **Frontend Build (`make web-build`):** `tsc --noEmit` + `next build` clean across all **16 routes** (including `/contractors`, `/clearances`, `/money-flow`, `/workforce`, `/scrapers`, `/states/[state]`).
+* **Phase 10.3 Live Verification (`make phase10-3`):**
+  * **`district_works_portals`:** `LIVE_HTTP` `200 OK` (`OFFICIAL`) — **20 live items** (`1,273 ms`, `error_message: null`), `district_works_indexed: 25`.
+  * **`parivesh_clearances`:** `LIVE_HTTP` `200 OK` (`OFFICIAL`) — **20 live items** (`1,438 ms`, `error_message: null`), `clearances_indexed: 24`.
+  * **`nhai_land_gazettes`:** `LIVE_HTTP` `200 OK` (`OFFICIAL`) — **1 live item** (`917 ms`, `error_message: null`), `land_gazettes_indexed: 1`.
+* **Phase 5 Search Index (`make phase5`):** `tenders: 104`, `projects: 50`, `officials: 95`, `fiscal_flows: 51`, `workforce: 81`, `pay_pension: 40`, `circulars: 18`, `signals: 282`, `contractors: 29`, `contract_awards: 10`, `debarments: 23`, `district_works: 25`, `clearances: 24`, `land_gazettes: 1`.
+* **Live Scraper Fleet (`make wave7`):** **13/14 portals verified live (`LIVE_RSS` / `LIVE_HTTP` `200 OK` / `OFFICIAL`)** (`PIB`, `RBI`, `CAG`, `PESB`, `CPPP/GeM`, `PRS Bills`, `Parliament Q&A`, `CGA Monthly Accounts`, `CPPP Awards`, `GeM Debarments`, `eGramSwaraj District Works`, `MoEFCC Clearances`, `NHAI Land Gazettes`).
 
 ## 4. Known Limitations
 
-1. **Official Gazette / Supreme Court (`gazette_sc_notices`):** `sci.gov.in/notices-circulars/` returned HTTP `404` on the initial run; in production it records `LIVE_FAILED` (0 sample rows) until the active SCI/eGazette feed path is updated in Phase 10.6.
-2. **DoPT `whats-new` SPA Shell:** `dopt.gov.in/whats-new` serves a JS-rendered shell; `dopt_pesb_postings` currently pulls live board vacancies and circulars directly from `pesb.gov.in`.
-3. **Partial Baseline Estimates:** While Phase 10.1 dynamically upgrades active FY `fiscal_flows` (via live CGA actuals) and matching `workforce_strength` rows (via live Parliamentary Q&A PDFs) to `OFFICIAL`, historical 10-year Union Budget sub-heads and states/ministries without recent parliamentary vacancy replies remain transparently badged `ESTIMATE`.
+1. **Official Gazette / Supreme Court (`gazette_sc_notices`):** `sci.gov.in/notices-circulars/` returned HTTP `404`; in production it records `LIVE_FAILED` (0 sample rows) until the active SCI/eGazette feed path is updated in Phase 10.6.
+2. **Legacy District Portals (`omms.nic.in`, `mplads.gov.in`, `pmgsy.nic.in`):** Currently unreachable from local probes (DNS `Errno -5` / `ConnectTimeout`); `district_works_portals` therefore uses the verified live `egramswaraj.gov.in` JSON endpoint as its primary feed.
+3. **DoPT `whats-new` SPA Shell:** `dopt.gov.in/whats-new` serves a JS-rendered shell; `dopt_pesb_postings` pulls live board vacancies and circulars directly from `pesb.gov.in`.
+4. **Partial Baseline Estimates:** While Phase 10.1 dynamically upgrades active FY `fiscal_flows` (via live CGA actuals) and matching `workforce_strength` rows (via live Parliamentary Q&A PDFs) to `OFFICIAL`, historical 10-year Union Budget sub-heads and states/ministries without recent parliamentary vacancy replies remain transparently badged `ESTIMATE`.
 
-## 5. Next Steps — Pending Phases (Phase 10.2–10.6 High-Moat Roadmap)
+## 5. Next Steps — Pending Phases (Phase 10.4–10.6 Roadmap)
 
-1. **Phase 10.2 — Contractor Award & Debarment Intelligence ("Follow the Contractor") [Next · Effort: Medium]:**
-   * **Portals:** `eprocure.gov.in` Award of Contract (AOC) & Debarred Bidders, GeM suspended sellers, NHAI & Indian Railways banning circulars.
-   * **Deliverables:** Alembic migration `0009_phase10_contractors` (`contractors`, `contract_awards`, `debarment_orders`), repeat-winner concentration analytics, cross-wiring `Tender ↔ Winning Contractor ↔ Debarment Order ↔ CAG Audit Red-Flag` in `entity_links`, instant Watchlist red-flag alerts, `/api/v1/contractors/*`, and `/contractors` explorer UI.
-2. **Phase 10.3 — District Drill-Down & Environmental/Land Clearances [Effort: High]:**
-   * **Portals:** `omms.nic.in` (PMGSY rural roads), `mplads.gov.in` (MP local works), `egramswaraj.gov.in` (Panchayat allocations), `parivesh.nic.in` (MoEFCC EC/FC/CRZ clearances), `egazette.gov.in` (NHAI Section 3A/3D land acquisition notices).
-   * **Deliverables:** Extend the 36-State Map down to **780+ Districts** on `/states/[state]` and link `Clearance Stage → Land Gazette → CPPP Tender → Capex Project` to pinpoint infrastructure bottlenecks.
-3. **Phase 10.4 — RBI Weekly SDL & G-Sec Borrowing Yields [Effort: Low–Med]:**
+1. **Phase 10.4 — RBI Weekly SDL & G-Sec Borrowing Yields [Next · Effort: Low–Med]:**
    * **Portals:** `rbi.org.in` weekly State Development Loan (SDL) & G-Sec auction result tables.
    * **Deliverables:** State-by-state borrowing cut-off yields, spreads over 10Y G-Sec, and live sovereign debt updates on `/money-flow` and `/states/[state]`.
-4. **Phase 10.5 — Regulatory & Tribunal Orders [Effort: Medium]:**
+2. **Phase 10.5 — Regulatory & Tribunal Orders [Effort: Medium]:**
    * **Portals:** `cci.gov.in` (Competition Commission bid-rigging/cartel orders), `greentribunal.gov.in` (NGT environmental stay orders), `cercind.gov.in` (power tariff rulings).
-   * **Deliverables:** Cross-wire CCI cartel penalties into Tenders/Contractors and NGT stay orders into Projects/PARIVESH clearances.
-5. **Phase 10.6 — 9/9 Live Portal Parity & Production Ops [Effort: Low–Med]:**
-   * Flip `gazette_sc_notices` to `LIVE_HTTP` (9/9 live), wire official Wave 4 state OCDS feeds (`WAVE4_FEED_FILE`), and deploy `docker-compose.prod.yml` with `APP_ENV=production`, `ADMIN_API_KEY`, `TIER_1_HOURLY` scheduler, and HMAC webhook delivery monitoring.
+   * **Deliverables:** Cross-wire CCI cartel penalties into Tenders/Contractors and NGT stay orders into Projects/Clearances.
+3. **Phase 10.6 — Full 14/14 Live Portal Parity & Production Ops [Effort: Low–Med]:**
+   * Flip `gazette_sc_notices` to `LIVE_HTTP` (14/14 live), wire official Wave 4 state OCDS feeds (`WAVE4_FEED_FILE`), and deploy `docker-compose.prod.yml` with `APP_ENV=production`, `ADMIN_API_KEY`, `TIER_1_HOURLY` scheduler, and HMAC webhook delivery monitoring.
