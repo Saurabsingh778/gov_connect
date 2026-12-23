@@ -15,6 +15,8 @@ import {
   Landmark,
   Map as MapIcon,
   Radar,
+  ShieldAlert,
+  Trees,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -31,6 +33,8 @@ const NAV_ITEMS = [
   { href: "/intelligence", labelKey: "navIntelligence", icon: Sparkles },
   { href: "/watchlists", labelKey: "navWatchlists", icon: Bell },
   { href: "/tenders", labelKey: "navTenders", icon: FileText },
+  { href: "/contractors", labelKey: "navContractors", icon: ShieldAlert },
+  { href: "/clearances", labelKey: "navClearances", icon: Trees },
   { href: "/projects", labelKey: "navProjects", icon: FolderKanban },
   { href: "/directory", labelKey: "navDirectory", icon: Building2 },
   { href: "/developer", labelKey: "navDeveloper", icon: Code2 },

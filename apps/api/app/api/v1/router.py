@@ -18,6 +18,12 @@ from app.core.cache import cache_get_json, cache_set_json
 from app.core.config import settings
 from app.db.models import (
     ApiKey,
+    ContractAward,
+    Contractor,
+    DebarmentOrder,
+    DistrictWork,
+    EnvironmentalClearance,
+    LandGazetteNotice,
     DisbursementTranche,
     StateFiscalTransfer,
     FiscalFlow,
@@ -80,6 +86,8 @@ from app.api.v1.developer import developer_router
 from app.api.v1.finance import finance_router
 from app.api.v1.intelligence import intelligence_router
 from app.api.v1.scrapers import scrapers_router
+from app.api.v1.contractors import contractors_router
+from app.api.v1.districts import districts_router
 from app.api.v1.workforce import workforce_router
 
 api_v1_router = APIRouter()
@@ -89,6 +97,8 @@ api_v1_router.include_router(developer_router)
 api_v1_router.include_router(finance_router)
 api_v1_router.include_router(workforce_router)
 api_v1_router.include_router(scrapers_router)
+api_v1_router.include_router(contractors_router)
+api_v1_router.include_router(districts_router)
 
 
 @api_v1_router.get("/tenders", response_model=PaginatedResponse[TenderOut], tags=["tenders"])
@@ -845,6 +855,12 @@ async def get_system_sources(db: AsyncSession = Depends(get_db)) -> SystemSource
         ("public_posting_circulars", PublicPostingCircular),
         ("scraped_signals", ScrapedSignal),
         ("scraper_runs", ScraperRun),
+        ("contractors", Contractor),
+        ("contract_awards", ContractAward),
+        ("debarment_orders", DebarmentOrder),
+        ("district_works", DistrictWork),
+        ("environmental_clearances", EnvironmentalClearance),
+        ("land_gazette_notices", LandGazetteNotice),
     ):
         cnt = (await db.execute(select(func.count()).select_from(model))).scalar_one()
         table_counts[name] = int(cnt or 0)

@@ -1,0 +1,50 @@
+{
+  "scraper_code": "cppp_award_of_contract",
+  "mode": "FALLBACK_CACHE",
+  "items": [
+    {
+      "external_id": "AOC-FALLBACK-01",
+      "title": "Award of Contract: Four-Laning of NH-19 Agra-Aligarh Economic Corridor Package-IV (EPC) \u2014 Vindhya Highways Infrastructure Pvt. Ltd.",
+      "summary": "Awarded to Vindhya Highways Infrastructure Pvt. Ltd. by National Highways Authority of India (NHAI) (Bidders: 1) for Four-Laning of NH-19 Agra-Aligarh Economic Corridor Package-IV (EPC).",
+      "source_url": "https://eprocure.gov.in/cppp/resultoftendersnew",
+      "ministry_or_agency": "National Highways Authority of India (NHAI)",
+      "state": "Uttar Pradesh",
+      "amount_inr": "6840000000.00",
+      "severity_or_tag": "RED_FLAG_AWARD",
+      "published_at": null
+    },
+    {
+      "external_id": "AOC-FALLBACK-02",
+      "title": "Award of Contract: 2x25 kV Overhead Electrification & Kavach Signalling Works \u2014 Nagpur-Wardha Section \u2014 Deccan Rail Systems Ltd.",
+      "summary": "Awarded to Deccan Rail Systems Ltd. by Ministry of Railways (Bidders: 4) for 2x25 kV Overhead Electrification & Kavach Signalling Works \u2014 Nagpur-Wardha Section.",
+      "source_url": "https://eprocure.gov.in/cppp/resultoftendersnew",
+      "ministry_or_agency": "Ministry of Railways",
+      "state": "Maharashtra",
+      "amount_inr": "4125000000.00",
+      "severity_or_tag": "CONTRACT_AWARD",
+      "published_at": null
+    },
+    {
+      "external_id": "AOC-FALLBACK-03",
+      "title": "Award of Contract: Rehabilitation & Upgradation of NH-31 Bakhtiyarpur-Mokama Bridge Approaches \u2014 Vindhya Highways Infrastructure Pvt. Ltd.",
+      "summary": "Awarded to Vindhya Highways Infrastructure Pvt. Ltd. by National Highways Authority of India (NHAI) (Bidders: 1) for Rehabilitation & Upgradation of NH-31 Bakhtiyarpur-Mokama Bridge Approaches.",
+      "source_url": "https://eprocure.gov.in/cppp/resultoftendersnew",
+      "ministry_or_agency": "National Highways Authority of India (NHAI)",
+      "state": "Bihar",
+      "amount_inr": "3290000000.00",
+      "severity_or_tag": "RED_FLAG_AWARD",
+      "published_at": null
+    },
+    {
+      "external_id": "AOC-FALLBACK-04",
+      "title": "Award of Contract: Supply & Installation of 128-Slice CT Scanners for AIIMS Regional Trauma Centres \u2014 Bharat MedTech Diagnostics Pvt. Ltd.",
+      "summary": "Awarded to Bharat MedTech Diagnostics Pvt. Ltd. by Ministry of Health and Family Welfare (Bidders: 3) for Supply & Installation of 128-Slice CT Scanners for AIIMS Regional Trauma Centres.",
+      "source_url": "https://gem.gov.in/",
+      "ministry_or_agency": "Ministry of Health and Family Welfare",
+      "state": "Delhi",
+      "amount_inr": "895000000.00",
+      "severity_or_tag": "CONTRACT_AWARD",
+      "published_at": null
+    }
+  ]
+}

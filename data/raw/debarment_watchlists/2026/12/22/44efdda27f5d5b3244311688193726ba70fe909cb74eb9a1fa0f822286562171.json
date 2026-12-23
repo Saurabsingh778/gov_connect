@@ -1,0 +1,226 @@
+{
+  "scraper_code": "debarment_watchlists",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "GEM/DEB/46E7190000852251/716F6E",
+      "title": "Debarment Order (NUMALIGARH REFINERY Limited): A V VALVES LTD \u2014 Debarred for NUMALIGARH REFINERY Limited",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for NUMALIGARH REFINERY Limited (Seller ID: 46E7190000852251).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "NUMALIGARH REFINERY Limited",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/7G6R210003068877/D5AFCD",
+      "title": "Debarment Order (Rourkela Steel Plant): ABANI CONSTRUCTION \u2014 Debarred for Rourkela Steel Plant",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for Rourkela Steel Plant (Seller ID: 7G6R[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "Rourkela Steel Plant",
+      "state": "Odisha",
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/BXG6210001932450/46A1AE",
+      "title": "Debarment Order (Oil and Natural Gas Corporation Limited): ABSOLUTE TECH MANAGEMENT LLP \u2014 Debarred for Oil and Natural Gas Corporation Limited",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for Oil and Natural Gas Corporation Limited (Seller ID: BXG6210001932450).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "Oil and Natural Gas Corporation Limited",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/VKL9230010299042/0B76E3",
+      "title": "Debarment Order (N/A): ALFASTAR MANPOWER SERVICES PRIVATE LIMITED \u2014 Debarred for N/A",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for N/A (Seller ID: VKL9230010299042).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "N/A",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/7C15190000882543/F3E0DD",
+      "title": "Debarment Order (Kerala Postal Circle Department of Posts): AMAR PAPER AND PAPER PRODUCT \u2014 Debarred for Kerala Postal Circle Department of Posts",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for Kerala Postal Circle Department of Posts (Seller ID: 7C15190000882543).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "Kerala Postal Circle Department of Posts",
+      "state": "Kerala",
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/M13R240012274054/EB9B49",
+      "title": "Debarment Order (Yantra India Limited): AMBICA ENGINEERING &amp; ALLIED INDUSTRIES \u2014 Debarred for Yantra India Limited",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for Yantra India Limited (Seller ID: M13R[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "Yantra India Limited",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/R6JN210001940738/B34085",
+      "title": "Debarment Order (NUMALIGARH REFINERY Limited): AMR Engineering Products \u2014 Debarred for NUMALIGARH REFINERY Limited",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for NUMALIGARH REFINERY Limited (Seller ID: R6JN[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "NUMALIGARH REFINERY Limited",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/IIC0210002132637/C9B0F4",
+      "title": "Debarment Order (MOIL Limited): ANAND TRADERS \u2014 Debarred for MOIL Limited",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for MOIL Limited (Seller ID: IIC0210002132637).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "MOIL Limited",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/37RE210001957793/30C211",
+      "title": "Debarment Order (N/A): ANGEL MANPOWER &amp; SECURITY SERVICES \u2014 Debarred for N/A",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for N/A (Seller ID: 37RE[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "N/A",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/DEB/N8SN250013022289/5B9E6C",
+      "title": "Debarment Order (Oil and Natural Gas Corporation Limited): ANGRE PORT PRIVATE LIMITED \u2014 Debarred for Oil and Natural Gas Corporation Limited",
+      "summary": "Active buyer-specific debarment listed on GeM Incident Management: Debarred for Oil and Natural Gas Corporation Limited (Seller ID: N8SN[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Buyer_Specific_Debarment",
+      "ministry_or_agency": "Oil and Natural Gas Corporation Limited",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/8ACK200001680242",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): 3RD DIMENSION \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: 8ACK[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/7BB0190000877443",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): 6X \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: 7BB0190000877443).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/8E1C180000108128",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): A AND T INFOTECH \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: 8E1C180000108128).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/T12X260014748501",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): A GREEN TECH BIO \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: T12X[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/WI47210001922426",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): A K ENTERPRISES \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: WI47210001922426).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/9GJS220006777326",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): A K TRADERS \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: 9GJS[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/1W1O220007640212",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): A N ENTERPRISES \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: 1W1O[REDACTED_AADHAAR]).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/NEV5210003843183",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): A Plus Infology \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: NEV5210003843183).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/1PD7230009014719",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): A S ENTERPRISES \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: 1PD7230009014719).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    },
+    {
+      "external_id": "GEM/SUSP/21C0190000798413",
+      "title": "Debarment Order (Government e-Marketplace (GeM)): A S GLOB TECH \u2014 Overall GeM Suspension",
+      "summary": "Active suspension listed on GeM Incident Management: Overall GeM Suspension (Seller ID: 21C0190000798413).",
+      "source_url": "https://gem.gov.in/incidentmanagement/sellers/Overall_GeMSuspension",
+      "ministry_or_agency": "Government e-Marketplace (GeM)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "DEBARMENT_RED_FLAG",
+      "published_at": null
+    }
+  ]
+}

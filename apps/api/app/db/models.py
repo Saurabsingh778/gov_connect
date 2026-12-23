@@ -584,3 +584,174 @@ class ScraperRun(Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Contractor(Base):
+    """Phase 10.2 canonical public-procurement contractor entity (DPDP-safe corporate record)."""
+
+    __tablename__ = "contractors"
+
+    contractor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    canonical_name: Mapped[str] = mapped_column(String(240), unique=True, nullable=False, index=True)
+    normalized_name: Mapped[str] = mapped_column(String(240), unique=True, nullable=False, index=True)
+    registration_id: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    entity_type: Mapped[str] = mapped_column(String(40), nullable=False, default="PRIVATE_LTD")
+    headquarters_state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    primary_sector: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    total_awards_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_award_value_inr: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False, default=Decimal("0.00"))
+    active_debarments_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    historical_debarments_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    risk_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, index=True)
+    risk_level: Mapped[str] = mapped_column(String(24), nullable=False, default="LOW", index=True)
+    is_debarred: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    data_provenance: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFICIAL", index=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class ContractAward(Base):
+    """Phase 10.2 Award of Contract (AOC) ledger linking Tenders, Departments, and Contractors."""
+
+    __tablename__ = "contract_awards"
+
+    award_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    award_ref_no: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    tender_ref_no: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
+    tender_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("tenders.tender_id"), nullable=True, index=True)
+    contractor_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("contractors.contractor_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True, index=True)
+    ministry_or_agency: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    sector: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    award_value_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    estimated_value_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    bidder_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    award_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    completion_status: Mapped[str] = mapped_column(String(32), nullable=False, default="AWARDED", index=True)
+    portal_source: Mapped[str] = mapped_column(String(80), nullable=False, default="cppp_award_of_contract", index=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    data_provenance: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFICIAL", index=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class DebarmentOrder(Base):
+    """Phase 10.2 Debarment / Blacklist / Suspension Orders (CPPP, GeM, NHAI, Indian Railways)."""
+
+    __tablename__ = "debarment_orders"
+
+    debarment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    order_ref_no: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    contractor_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("contractors.contractor_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    issuing_authority: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    department_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("departments.department_id"), nullable=True)
+    reason_category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    reason_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    order_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    debarment_start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    debarment_end_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
+    severity: Mapped[str] = mapped_column(String(24), nullable=False, default="HIGH", index=True)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    portal_source: Mapped[str] = mapped_column(String(80), nullable=False, default="debarment_watchlists", index=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    data_provenance: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFICIAL", index=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class DistrictWork(Base):
+    """Phase 10.3 District-Level Public Works (PMGSY omms.nic.in, MPLADS mplads.gov.in, eGramSwaraj)."""
+
+    __tablename__ = "district_works"
+
+    work_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    work_ref_no: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    scheme: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # PMGSY, MPLADS, EGRAMSWARAJ
+    state: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    district: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    district_lgd_code: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    block_or_constituency: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    sector: Mapped[str] = mapped_column(String(120), nullable=False, default="Rural Infrastructure", index=True)
+    implementing_agency: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    contractor_name: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    sanctioned_amount_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    expenditure_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    utilization_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    physical_length_km: Mapped[float | None] = mapped_column(Float, nullable=True)
+    status: Mapped[str] = mapped_column(String(48), nullable=False, default="IN_PROGRESS", index=True)
+    sanctioned_year: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    completion_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    portal_source: Mapped[str] = mapped_column(String(80), nullable=False, default="district_works_portals", index=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    data_provenance: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFICIAL", index=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class EnvironmentalClearance(Base):
+    """Phase 10.3 PARIVESH Environmental, Forest, CRZ & Wildlife Clearances (parivesh.nic.in)."""
+
+    __tablename__ = "environmental_clearances"
+
+    clearance_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    proposal_no: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    clearance_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # EC, FC, CRZ, WILDLIFE
+    project_name: Mapped[str] = mapped_column(Text, nullable=False)
+    proponent_name: Mapped[str | None] = mapped_column(String(300), nullable=True, index=True)
+    highway_or_project_code: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    state: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    district: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
+    sector: Mapped[str] = mapped_column(String(120), nullable=False, default="Infrastructure", index=True)
+    stage: Mapped[str] = mapped_column(String(64), nullable=False, default="APPLIED", index=True)
+    is_stalled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    stall_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    forest_area_ha: Mapped[float | None] = mapped_column(Float, nullable=True)
+    project_cost_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    applied_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    decision_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    portal_source: Mapped[str] = mapped_column(String(80), nullable=False, default="parivesh_clearances", index=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    data_provenance: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFICIAL", index=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class LandGazetteNotice(Base):
+    """Phase 10.3 NHAI / MoRTH Section 3A, 3D, 3G & RFCTLARR Land Acquisition Gazette Notices (egazette.gov.in)."""
+
+    __tablename__ = "land_gazette_notices"
+
+    notice_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    gazette_ref_no: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    section_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)  # NH_ACT_3A, NH_ACT_3D, NH_ACT_3G, RFCTLARR_11, RFCTLARR_19
+    highway_or_project_code: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    issuing_authority: Mapped[str] = mapped_column(String(255), nullable=False, default="Ministry of Road Transport and Highways (MoRTH)", index=True)
+    state: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    district: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
+    villages_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    land_area_ha: Mapped[float | None] = mapped_column(Float, nullable=True)
+    published_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    portal_source: Mapped[str] = mapped_column(String(80), nullable=False, default="nhai_land_gazettes", index=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    data_provenance: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFICIAL", index=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -1,0 +1,226 @@
+{
+  "scraper_code": "sansad_parliament_qa",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "PQA-LO-269",
+      "title": "[Lok Sabha Unstarred Q.269] Recruitment of CAPF",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.269 PDF answer (Ministry of Home Affairs).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU269_tOKSHX.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Home Affairs",
+      "state": "Assam",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-ebd589884d5273a9",
+      "title": "[Lok Sabha] Loans Sanctioned and Disbursed under PMMY",
+      "summary": "Official Ministry-signed Lok Sabha PDF answer (Ministry of Finance).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS7_6IgzXf.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Finance",
+      "state": "Himachal Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-202",
+      "title": "[Lok Sabha Unstarred Q.202] Sanctioned and Vacant Posts of Professors in Central Universities in Bihar",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.202 PDF answer (Ministry of Education).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU202_DbaOOD.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Education",
+      "state": "Bihar",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-172",
+      "title": "[Lok Sabha Unstarred Q.172] Faculty Vacancies and Contractual Appointments in Higher Educational Institutions",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.172 PDF answer (Ministry of Education).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU172_wm7e6Z.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Education",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-130",
+      "title": "[Lok Sabha Unstarred Q.130] Vacant Teaching Posts in Government Educational Institutions",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.130 PDF answer (Ministry of Education).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU130_CLnCd4.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Education",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-044b11100b16db58",
+      "title": "[Lok Sabha] Shortage of Bank staff in Small Towns and Rural Areas",
+      "summary": "Official Ministry-signed Lok Sabha PDF answer (Ministry of Finance). Districts: Shamli.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU124_aLQvty.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Finance",
+      "state": "Uttar Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-382",
+      "title": "[Lok Sabha Unstarred Q.382] Shortage of Urea for Farmers in West Champaran and East Champaran",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.382 PDF answer (Ministry of Agriculture & Farmers Welfare).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU382_AvROpn.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Agriculture & Farmers Welfare",
+      "state": "Bihar",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-343",
+      "title": "[Lok Sabha Unstarred Q.343] Strengthening of Gram Panchayats",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.343 PDF answer (PANCHAYATI RAJ).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU343_zsRMhq.pdf?source=lsapps",
+      "ministry_or_agency": "PANCHAYATI RAJ",
+      "state": null,
+      "amount_inr": "73955500000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-261",
+      "title": "[Lok Sabha Unstarred Q.261] Sanctioned Houses under PMAY-G",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.261 PDF answer (Ministry of Rural Development). Scheme disclosure: PMAY.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU261_gcJhhy.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Rural Development",
+      "state": "Andhra Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-126",
+      "title": "[Lok Sabha Unstarred Q.126] Sanctioned Posts in the Archaeological Survey of India",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.126 PDF answer (CULTURE). Vacancies: 2,817 vacant out of 7,581 sanctioned (37.16%).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU126_lSs2cm.pdf?source=lsapps",
+      "ministry_or_agency": "CULTURE",
+      "state": "Chandigarh",
+      "amount_inr": null,
+      "severity_or_tag": "HIGH_IMPACT",
+      "published_at": "2026-12-21T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-408",
+      "title": "[Lok Sabha Unstarred Q.408] Pending Dues under VB-G RAMG in Rajasthan",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.408 PDF answer (Ministry of Rural Development). Scheme disclosure: Central Sector / Centrally Sponsored Scheme.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU408_RIasXJ.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Rural Development",
+      "state": "Rajasthan",
+      "amount_inr": "75818700000.00",
+      "severity_or_tag": "HIGH_IMPACT",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-364",
+      "title": "[Lok Sabha Unstarred Q.364] Police Network",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.364 PDF answer (Ministry of Home Affairs).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU364_8DV0Xc.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Home Affairs",
+      "state": "Ladakh",
+      "amount_inr": "882500000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-332",
+      "title": "[Lok Sabha Unstarred Q.332] Pending dues under MGNREGS in Rajasthan",
+      "summary": "Pending dues under MGNREGS in Rajasthan",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU332_6TyaAX.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Rural Development",
+      "state": "Rajasthan",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-40",
+      "title": "[Lok Sabha Starred Q.40] Development Council for Textile Industry",
+      "summary": "Development Council for Textile Industry",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS40_K459vv.pdf?source=lsapps",
+      "ministry_or_agency": "TEXTILES",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-39",
+      "title": "[Lok Sabha Starred Q.39] National Cooperative Development Corporation",
+      "summary": "National Cooperative Development Corporation",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS39_TIDlOG.pdf?source=lsapps",
+      "ministry_or_agency": "COOPERATION",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-38",
+      "title": "[Lok Sabha Starred Q.38] Assistance for Drought in Maharashtra",
+      "summary": "Assistance for Drought in Maharashtra",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS38_6SFCHt.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Agriculture & Farmers Welfare",
+      "state": "Maharashtra",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-37",
+      "title": "[Lok Sabha Starred Q.37] Export of Goods and Services from Rajasthan",
+      "summary": "Export of Goods and Services from Rajasthan",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS37_8pbkzE.pdf?source=lsapps",
+      "ministry_or_agency": "COMMERCE AND INDUSTRY",
+      "state": "Rajasthan",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-36",
+      "title": "[Lok Sabha Starred Q.36] PM-KISAN and FPOs",
+      "summary": "PM-KISAN and FPOs",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS36_SlIozb.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Agriculture & Farmers Welfare",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-35",
+      "title": "[Lok Sabha Starred Q.35] Support for Makhana Cultivation",
+      "summary": "Support for Makhana Cultivation",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS35_fSgsh2.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Agriculture & Farmers Welfare",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-34",
+      "title": "[Lok Sabha Starred Q.34] Khet Bachao Abhiyan-Rabi 2026",
+      "summary": "Khet Bachao Abhiyan-Rabi 2026",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS34_tjFoj2.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Agriculture & Farmers Welfare",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-22T00:00:00+00:00"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ProvenanceBadge, type DataProvenance } from "@/components/ProvenanceBadge";
+import { StateDistrictDrilldown } from "@/components/StateDistrictDrilldown";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -596,6 +597,8 @@ export function StateIntelligenceView({
           </div>
         )}
       </section>
+
+      <StateDistrictDrilldown stateName={stateName} />
     </div>
   );
 }

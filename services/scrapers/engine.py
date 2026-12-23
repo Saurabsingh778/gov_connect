@@ -259,6 +259,69 @@ class PoliteLiveScraper:
                     time.sleep(0.5 * (attempt + 1))
         return FetchResponse(url=url, status_code=0, body=b"", ok=False, error=last_err or "Network error")
 
+    def post_form(
+        self,
+        url: str,
+        data: dict[str, str],
+        *,
+        headers: dict[str, str] | None = None,
+        check_robots: bool = False,
+    ) -> FetchResponse:
+        if check_robots and not self._is_allowed_by_robots(url):
+            return FetchResponse(url=url, status_code=403, body=b"", ok=False, error="Blocked by robots.txt")
+
+        req_headers = {
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json, text/javascript, */*; q=0.01",
+            "Accept-Language": "en-IN,en;q=0.9",
+            "X-Requested-With": "XMLHttpRequest",
+        }
+        if headers:
+            req_headers.update(headers)
+
+        last_err: str | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                try:
+                    import httpx
+
+                    try:
+                        with httpx.Client(timeout=self.timeout_seconds, follow_redirects=True, verify=True) as client:
+                            resp = client.post(url, data=data, headers=req_headers)
+                    except httpx.ConnectError as ssl_exc:
+                        if "CERTIFICATE_VERIFY_FAILED" in str(ssl_exc) and (".gov.in" in url or ".nic.in" in url):
+                            with httpx.Client(timeout=self.timeout_seconds, follow_redirects=True, verify=False) as client:
+                                resp = client.post(url, data=data, headers=req_headers)
+                        else:
+                            raise
+
+                    return FetchResponse(
+                        url=str(resp.url),
+                        status_code=resp.status_code,
+                        body=resp.content,
+                        content_type=resp.headers.get("content-type", "application/json"),
+                        etag=resp.headers.get("etag"),
+                        ok=200 <= resp.status_code < 400,
+                        error=None if 200 <= resp.status_code < 400 else f"HTTP {resp.status_code}",
+                    )
+                except ImportError:
+                    encoded = urllib.parse.urlencode(data).encode("utf-8")
+                    req = urllib.request.Request(url, data=encoded, headers=req_headers, method="POST")
+                    with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                        return FetchResponse(
+                            url=resp.geturl(),
+                            status_code=resp.status,
+                            body=resp.read(),
+                            content_type=resp.headers.get("Content-Type", "application/json"),
+                            etag=resp.headers.get("ETag"),
+                            ok=200 <= resp.status < 400,
+                        )
+            except Exception as exc:
+                last_err = f"{type(exc).__name__}: {exc}"
+                if attempt < self.max_retries:
+                    time.sleep(0.5 * (attempt + 1))
+        return FetchResponse(url=url, status_code=0, body=b"", ok=False, error=last_err or "Network error")
+
 def enrich_and_scrub_signal(item: RawSignalItem) -> RawSignalItem:
     """Apply DPDP Act 2023 PII scrubbing, Indian state detection, and INR amount extraction."""
     clean_title = scrub_text(item.title).cleaned_text.strip()
@@ -506,6 +569,41 @@ def persist_scraped_batch(
             except Exception:
                 crosswire_stats = {}
 
+    # Phase 10.2 Cross-Wiring: upsert Contractor, ContractAward, DebarmentOrder & entity_links
+    if mode != "LIVE_FAILED" and persisted_signals and scraper_code in (
+        "cppp_award_of_contract",
+        "debarment_watchlists",
+    ):
+        try:
+            from services.scrapers.contractors import crosswire_contractors_from_signals
+
+            crosswire_stats = crosswire_contractors_from_signals(session, persisted_signals, raw_doc.doc_id)
+            links_created += int(crosswire_stats.get("entity_links_created", 0))
+        except Exception:
+            crosswire_stats = {}
+
+    # Phase 10.3 Cross-Wiring: upsert DistrictWork, EnvironmentalClearance, LandGazetteNotice & entity_links
+    if mode != "LIVE_FAILED" and scraper_code in (
+        "district_works_portals",
+        "parivesh_clearances",
+        "nhai_land_gazettes",
+    ):
+        try:
+            from services.scrapers.districts_clearances import crosswire_districts_clearances_from_signals
+
+            cw_signals = persisted_signals
+            if not cw_signals:
+                cw_signals = list(
+                    session.execute(
+                        select(ScrapedSignal).where(ScrapedSignal.scraper_code == scraper_code).limit(100)
+                    ).scalars().all()
+                )
+            if cw_signals:
+                crosswire_stats = crosswire_districts_clearances_from_signals(session, cw_signals, raw_doc.doc_id)
+                links_created += int(crosswire_stats.get("entity_links_created", 0))
+        except Exception:
+            crosswire_stats = {}
+
     if mode == "LIVE_FAILED":
         status = "FAILED"
     else:
@@ -543,7 +641,12 @@ def persist_scraped_batch(
         except Exception:
             watchlist_alerts_created = 0
 
-    if persisted_signals and scraper_code in ("sansad_parliament_qa", "cga_monthly_accounts"):
+    if persisted_signals and scraper_code in (
+        "sansad_parliament_qa",
+        "cga_monthly_accounts",
+        "cppp_award_of_contract",
+        "debarment_watchlists",
+    ):
         try:
             from services.intelligence.indexer import index_scraped_signals
 

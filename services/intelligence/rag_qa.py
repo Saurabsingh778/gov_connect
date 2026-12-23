@@ -66,8 +66,37 @@ def synthesize_grounded_answer(
     cga_actuals = [
         h for h in signals if (h.get("metadata") or {}).get("signal_type") == "CGA_MONTHLY_ACTUAL"
     ]
+    contractors = [h for h in qualified if h["entity_type"] == "CONTRACTOR"]
+    contract_awards = [
+        h for h in qualified
+        if h["entity_type"] == "CONTRACT_AWARD"
+        or (h["entity_type"] == "SCRAPED_SIGNAL" and (h.get("metadata") or {}).get("signal_type") == "CONTRACT_AWARD")
+    ]
+    debarments = [
+        h for h in qualified
+        if h["entity_type"] == "DEBARMENT_ORDER"
+        or (h["entity_type"] == "SCRAPED_SIGNAL" and (h.get("metadata") or {}).get("signal_type") == "DEBARMENT_ORDER")
+    ]
+    district_works = [
+        h for h in qualified
+        if h["entity_type"] == "DISTRICT_WORK"
+        or (h["entity_type"] == "SCRAPED_SIGNAL" and (h.get("metadata") or {}).get("signal_type") == "DISTRICT_WORK")
+    ]
+    clearances = [
+        h for h in qualified
+        if h["entity_type"] == "ENV_CLEARANCE"
+        or (h["entity_type"] == "SCRAPED_SIGNAL" and (h.get("metadata") or {}).get("signal_type") == "ENV_CLEARANCE")
+    ]
+    land_gazettes = [
+        h for h in qualified
+        if h["entity_type"] == "LAND_GAZETTE"
+        or (h["entity_type"] == "SCRAPED_SIGNAL" and (h.get("metadata") or {}).get("signal_type") == "LAND_GAZETTE")
+    ]
     other_signals = [
-        h for h in signals if (h.get("metadata") or {}).get("signal_type") not in ("PARLIAMENT_QA", "CGA_MONTHLY_ACTUAL")
+        h
+        for h in signals
+        if (h.get("metadata") or {}).get("signal_type")
+        not in ("PARLIAMENT_QA", "CGA_MONTHLY_ACTUAL", "CONTRACT_AWARD", "DEBARMENT_ORDER", "DISTRICT_WORK", "ENV_CLEARANCE", "LAND_GAZETTE")
     ]
 
     total_budget = Decimal("0")
@@ -87,6 +116,18 @@ def synthesize_grounded_answer(
         counts_desc.append(f"{len(cga_actuals)} CGA monthly actual{'s' if len(cga_actuals) != 1 else ''}")
     if projects:
         counts_desc.append(f"{len(projects)} public investment project{'s' if len(projects) != 1 else ''}")
+    if debarments:
+        counts_desc.append(f"{len(debarments)} contractor debarment order{'s' if len(debarments) != 1 else ''}")
+    if contract_awards:
+        counts_desc.append(f"{len(contract_awards)} contract award{'s' if len(contract_awards) != 1 else ''}")
+    if contractors:
+        counts_desc.append(f"{len(contractors)} contractor profile{'s' if len(contractors) != 1 else ''}")
+    if clearances:
+        counts_desc.append(f"{len(clearances)} PARIVESH clearance{'s' if len(clearances) != 1 else ''}")
+    if land_gazettes:
+        counts_desc.append(f"{len(land_gazettes)} land acquisition gazette{'s' if len(land_gazettes) != 1 else ''}")
+    if district_works:
+        counts_desc.append(f"{len(district_works)} district work{'s' if len(district_works) != 1 else ''}")
     if tenders:
         counts_desc.append(f"{len(tenders)} tender{'s' if len(tenders) != 1 else ''}")
     if fiscal_flows:

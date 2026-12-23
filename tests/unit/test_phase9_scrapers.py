@@ -105,6 +105,11 @@ class TestPhase9LiveScrapers(unittest.TestCase):
                 "gazette_sc_notices",
                 "sansad_parliament_qa",
                 "cga_monthly_accounts",
+                "cppp_award_of_contract",
+                "debarment_watchlists",
+                "district_works_portals",
+                "parivesh_clearances",
+                "nhai_land_gazettes",
             },
         )
 

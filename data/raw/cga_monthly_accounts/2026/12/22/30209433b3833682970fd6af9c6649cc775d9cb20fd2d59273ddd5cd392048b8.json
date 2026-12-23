@@ -1,0 +1,50 @@
+{
+  "scraper_code": "cga_monthly_accounts",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "CGA-FY2026-27-YTD_OCT-1c8dce2bbb085aec",
+      "title": "CGA Monthly Accounts (FY2026-27 up to October): Union Receipts, Capex Burn & Fiscal Deficit Actuals",
+      "summary": "Official Controller General of Accounts (CGA) FY2026-27 accounts up to October. Total Receipts: \u20b91,951,045 Cr (53.4% of BE). Total Expenditure: \u20b92,905,415 Cr (54.3% of BE). Capex Burn: \u20b9704,930 Cr (57.7% of BE). Fiscal Deficit: \u20b9954,370 Cr (56.3% of BE).",
+      "source_url": "https://cga.nic.in/MonthlyReport/Published/10/2026-2027.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": "29054150000000.00",
+      "severity_or_tag": "FISCAL_ACTUAL",
+      "published_at": "2026-12-22T10:16:58.296050+00:00"
+    },
+    {
+      "external_id": "CGA-FY2026-27-YTD_SEP-7c93f24639fd7fa3",
+      "title": "CGA Monthly Accounts (FY2026-27 up to September): Union Receipts, Capex Burn & Fiscal Deficit Actuals",
+      "summary": "Official Controller General of Accounts (CGA) FY2026-27 accounts up to September. Total Receipts: \u20b91,835,422 Cr (50.3% of BE). Total Expenditure: \u20b92,549,835 Cr (47.7% of BE). Capex Burn: \u20b9654,547 Cr (53.6% of BE). Fiscal Deficit: \u20b9714,413 Cr (42.1% of BE).",
+      "source_url": "https://cga.nic.in/MonthlyReport/Published/9/2026-2027.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": "25498350000000.00",
+      "severity_or_tag": "FISCAL_ACTUAL",
+      "published_at": "2026-12-22T10:16:59.663805+00:00"
+    },
+    {
+      "external_id": "CGA-FY2026-27-YTD_AUG-fe2229f5ce1a2abb",
+      "title": "CGA Monthly Accounts (FY2026-27 up to August): Union Receipts, Capex Burn & Fiscal Deficit Actuals",
+      "summary": "Official Controller General of Accounts (CGA) FY2026-27 accounts up to August. Total Receipts: \u20b91,367,709 Cr (37.5% of BE). Total Expenditure: \u20b92,077,958 Cr (38.9% of BE). Capex Burn: \u20b9509,949 Cr (41.7% of BE). Fiscal Deficit: \u20b9710,249 Cr (41.9% of BE).",
+      "source_url": "https://cga.nic.in/MonthlyReport/Published/8/2026-2027.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": "20779580000000.00",
+      "severity_or_tag": "FISCAL_ACTUAL",
+      "published_at": "2026-12-22T10:17:01.168118+00:00"
+    },
+    {
+      "external_id": "CGA-FY2025-26-YTD_PROV-6f11ab81625d76ea",
+      "title": "CGA Monthly Accounts (FY2025-26 up to Provisional Annual): Union Receipts, Capex Burn & Fiscal Deficit Actuals",
+      "summary": "Official Controller General of Accounts (CGA) FY2025-26 accounts up to Provisional Annual. Total Receipts: \u20b93,385,982 Cr (99.4% of BE). Total Expenditure: \u20b94,905,151 Cr (98.8% of BE). Capex Burn: \u20b91,069,119 Cr (97.6% of BE). Fiscal Deficit: \u20b91,519,169 Cr (97.5% of BE).",
+      "source_url": "https://cga.nic.in/MonthlyReport/Published/3/2025-2026.aspx",
+      "ministry_or_agency": "Controller General of Accounts (Ministry of Finance)",
+      "state": null,
+      "amount_inr": "49051510000000.00",
+      "severity_or_tag": "HIGH_IMPACT",
+      "published_at": "2026-12-22T10:17:02.987020+00:00"
+    }
+  ]
+}

@@ -26,6 +26,12 @@ from services.scrapers.engine import (
     persist_scraped_batch,
 )
 from services.scrapers.cga_accounts import scrape_cga_accounts_live
+from services.scrapers.contractors import scrape_cppp_aoc_live, scrape_debarment_watchlists_live
+from services.scrapers.districts_clearances import (
+    scrape_district_works_live,
+    scrape_nhai_land_gazettes_live,
+    scrape_parivesh_clearances_live,
+)
 from services.scrapers.parliament_qa import scrape_parliament_qa_live
 
 
@@ -1121,6 +1127,46 @@ SCRAPER_REGISTRY: dict[str, ScraperSpec] = {
         signal_type="CGA_MONTHLY_ACTUAL",
         description="Phase 10.1 live scraper for Controller General of Accounts monthly Union receipts, capex burn vs. BE, and fiscal deficit actuals upgrading /money-flow to OFFICIAL.",
         runner=scrape_cga_accounts_live,
+    ),
+    "cppp_award_of_contract": ScraperSpec(
+        scraper_code="cppp_award_of_contract",
+        display_name="CPPP & GeM Award of Contract (AOC)",
+        portal_url="https://eprocure.gov.in/epublish/app?page=ResultOfTenders&service=page",
+        signal_type="CONTRACT_AWARD",
+        description="Phase 10.2 live scraper for Central Public Procurement Portal (CPPP) & GeM contract awards, winning contractors, award values, and single-bidder tracking.",
+        runner=scrape_cppp_aoc_live,
+    ),
+    "debarment_watchlists": ScraperSpec(
+        scraper_code="debarment_watchlists",
+        display_name="Contractor Debarment & Banning Watchlists (CPPP / GeM / NHAI / Railways)",
+        portal_url="https://eprocure.gov.in/epublish/app?page=FrontEndDebarmentList&service=page",
+        signal_type="DEBARMENT_ORDER",
+        description="Phase 10.2 live scraper for debarred/suspended bidders across CPPP, GeM, NHAI, and Indian Railways cross-wired into contractor risk scores & Watchlist red-flag alerts.",
+        runner=scrape_debarment_watchlists_live,
+    ),
+    "district_works_portals": ScraperSpec(
+        scraper_code="district_works_portals",
+        display_name="District Public Works (PMGSY / MPLADS / eGramSwaraj)",
+        portal_url="https://egramswaraj.gov.in/ongoingActivityReport.do",
+        signal_type="DISTRICT_WORK",
+        description="Phase 10.3 district-level public works scraper covering PMGSY rural roads (omms.nic.in), MPLADS constituency assets (mplads.gov.in), and eGramSwaraj Panchayat allocations.",
+        runner=scrape_district_works_live,
+    ),
+    "parivesh_clearances": ScraperSpec(
+        scraper_code="parivesh_clearances",
+        display_name="MoEFCC PARIVESH Clearances (EC / FC / CRZ / Wildlife)",
+        portal_url="https://environmentclearance.nic.in/report/transferofecvesting1.aspx",
+        signal_type="ENV_CLEARANCE",
+        description="Phase 10.3 live scraper for MoEFCC PARIVESH Environmental, Forest, CRZ, and Wildlife clearances with automated stall-day tracking and corridor cross-wiring.",
+        runner=scrape_parivesh_clearances_live,
+    ),
+    "nhai_land_gazettes": ScraperSpec(
+        scraper_code="nhai_land_gazettes",
+        display_name="NHAI / MoRTH Section 3A & 3D Land Acquisition Gazettes",
+        portal_url="https://egazette.gov.in/",
+        signal_type="LAND_GAZETTE",
+        description="Phase 10.3 live scraper for NH Act Section 3A/3D/3G and RFCTLARR land acquisition gazette notices cross-wired into Clearance -> Land -> Tender -> Capex pipelines.",
+        runner=scrape_nhai_land_gazettes_live,
     ),
 }
 

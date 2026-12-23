@@ -12,6 +12,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.db.models import (
+    ContractAward,
+    Contractor,
+    DebarmentOrder,
+        DistrictWork,
+        EnvironmentalClearance,
+        LandGazetteNotice,
     Department,
     FiscalFlow,
     OfficialDirectory,
@@ -106,6 +112,17 @@ def index_scraped_signals(session: Session, signals: list[ScrapedSignal]) -> int
                         pct = f" ({m_val['pct_of_be']}% of BE)" if m_val.get("pct_of_be") is not None else ""
                         extra_bits.append(f"{m_key.replace('_', ' ')} Rs {m_val['actual_cr']} Cr{pct}")
 
+        # Enrich with Phase 10.2 Contractor Award / Debarment structured facts
+        if s.signal_type in ("CONTRACT_AWARD", "DEBARMENT_ORDER"):
+            if meta.get("contractor_name"):
+                extra_bits.append(f"Contractor {meta['contractor_name']}")
+            if meta.get("tender_ref_no"):
+                extra_bits.append(f"Tender {meta['tender_ref_no']}")
+            if meta.get("bidder_count") is not None:
+                extra_bits.append(f"Bidders {meta['bidder_count']}")
+            if meta.get("reason_category"):
+                extra_bits.append(f"Reason {meta['reason_category']}")
+
         title = f"[{s.severity_or_tag}] {s.title}"
         content = " ".join(
             part
@@ -158,6 +175,12 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
         "pay_pension_indexed": 0,
         "circulars_indexed": 0,
         "signals_indexed": 0,
+        "contractors_indexed": 0,
+        "contract_awards_indexed": 0,
+        "debarments_indexed": 0,
+        "district_works_indexed": 0,
+        "clearances_indexed": 0,
+        "land_gazettes_indexed": 0,
     }
 
     for t in session.execute(select(Tender)).scalars().all():
@@ -351,6 +374,155 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
         counts["circulars_indexed"] += 1
 
     counts["signals_indexed"] = index_scraped_signals(session, list(session.execute(select(ScrapedSignal)).scalars().all()))
+
+    contractor_names_by_id: dict[uuid.UUID, str] = {}
+    for c in session.execute(select(Contractor)).scalars().all():
+        contractor_names_by_id[c.contractor_id] = c.canonical_name
+        title = f"Contractor: {c.canonical_name} ({c.risk_level} Risk)"
+        content = (
+            f"{c.canonical_name} {c.entity_type} {c.headquarters_state or ''} {c.primary_sector or ''} "
+            f"Awards {c.total_awards_count} Value INR {c.total_award_value_inr} "
+            f"Active Debarments {c.active_debarments_count} Risk Score {c.risk_score}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="CONTRACTOR",
+            entity_id=c.contractor_id,
+            title=title,
+            content=content,
+            metadata={
+                "contractor_name": c.canonical_name,
+                "state": c.headquarters_state or "India",
+                "sector": c.primary_sector,
+                "status": "DEBARRED" if c.is_debarred else c.risk_level,
+                "value_inr": str(c.total_award_value_inr),
+                "data_provenance": c.data_provenance,
+            },
+        )
+        counts["contractors_indexed"] += 1
+
+    for a in session.execute(select(ContractAward)).scalars().all():
+        cname = contractor_names_by_id.get(a.contractor_id, "Contractor")
+        title = f"Contract Award ({a.award_ref_no}): {a.title} — {cname}"
+        content = (
+            f"{a.award_ref_no} {a.tender_ref_no or ''} {cname} {a.ministry_or_agency or ''} "
+            f"{a.sector or ''} {a.state or ''} INR {a.award_value_inr or ''} Bidders {a.bidder_count or ''}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="CONTRACT_AWARD",
+            entity_id=a.award_id,
+            title=title,
+            content=content,
+            metadata={
+                "ref_no": a.award_ref_no,
+                "contractor_name": cname,
+                "state": a.state or "India",
+                "sector": a.sector,
+                "status": a.completion_status,
+                "value_inr": str(a.award_value_inr) if a.award_value_inr is not None else None,
+                "data_provenance": a.data_provenance,
+            },
+        )
+        counts["contract_awards_indexed"] += 1
+
+    for d in session.execute(select(DebarmentOrder)).scalars().all():
+        cname = contractor_names_by_id.get(d.contractor_id, "Contractor")
+        status_lbl = "ACTIVE_DEBARMENT" if d.is_active else "EXPIRED_DEBARMENT"
+        title = f"Debarment Order ({d.order_ref_no}): {cname} — {d.reason_category}"
+        content = (
+            f"{d.order_ref_no} {cname} {d.issuing_authority} {d.reason_category} {d.severity} "
+            f"{status_lbl} {d.state or ''} {d.reason_summary}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="DEBARMENT_ORDER",
+            entity_id=d.debarment_id,
+            title=title,
+            content=content,
+            metadata={
+                "ref_no": d.order_ref_no,
+                "contractor_name": cname,
+                "state": d.state or "India",
+                "sector": d.reason_category,
+                "status": status_lbl,
+                "data_provenance": d.data_provenance,
+            },
+        )
+        counts["debarments_indexed"] += 1
+
+    for w in session.execute(select(DistrictWork)).scalars().all():
+        title = f"{w.scheme} ({w.district}, {w.state}): {w.title}"
+        content = (
+            f"{w.work_ref_no} {w.scheme} {w.district} {w.state} {w.block_or_constituency or ''} "
+            f"{w.sector} {w.status} {w.implementing_agency or ''} {w.title}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="DISTRICT_WORK",
+            entity_id=w.work_id,
+            title=title,
+            content=content,
+            metadata={
+                "ref_no": w.work_ref_no,
+                "scheme": w.scheme,
+                "state": w.state,
+                "district": w.district,
+                "sector": w.sector,
+                "status": w.status,
+                "value_inr": str(w.sanctioned_amount_inr) if w.sanctioned_amount_inr is not None else None,
+                "data_provenance": w.data_provenance,
+            },
+        )
+        counts["district_works_indexed"] += 1
+
+    for c in session.execute(select(EnvironmentalClearance)).scalars().all():
+        title = f"PARIVESH {c.clearance_type} ({c.proposal_no}): {c.project_name}"
+        content = (
+            f"{c.proposal_no} {c.clearance_type} {c.stage} {c.highway_or_project_code or ''} "
+            f"{c.state} {c.district or ''} {c.proponent_name or ''} {c.project_name} "
+            f"{'STALLED' if c.is_stalled else ''}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="ENV_CLEARANCE",
+            entity_id=c.clearance_id,
+            title=title,
+            content=content,
+            metadata={
+                "ref_no": c.proposal_no,
+                "state": c.state,
+                "district": c.district,
+                "sector": c.sector,
+                "status": "STALLED" if c.is_stalled else c.stage,
+                "value_inr": str(c.project_cost_inr) if c.project_cost_inr is not None else None,
+                "data_provenance": c.data_provenance,
+            },
+        )
+        counts["clearances_indexed"] += 1
+
+    for n in session.execute(select(LandGazetteNotice)).scalars().all():
+        title = f"Land Gazette {n.section_type} ({n.gazette_ref_no}): {n.title}"
+        content = (
+            f"{n.gazette_ref_no} {n.section_type} {n.highway_or_project_code or ''} "
+            f"{n.state} {n.district or ''} {n.issuing_authority} {n.title}"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="LAND_GAZETTE",
+            entity_id=n.notice_id,
+            title=title,
+            content=content,
+            metadata={
+                "ref_no": n.gazette_ref_no,
+                "state": n.state,
+                "district": n.district,
+                "sector": n.section_type,
+                "status": n.section_type,
+                "data_provenance": n.data_provenance,
+            },
+        )
+        counts["land_gazettes_indexed"] += 1
 
     session.commit()
     return counts

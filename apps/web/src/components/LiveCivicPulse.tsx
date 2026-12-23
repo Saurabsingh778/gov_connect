@@ -44,7 +44,9 @@ type PulseFilterKey =
   | "cppp_gem_tenders"
   | "rbi_press_releases"
   | "sansad_parliament_qa"
-  | "cga_monthly_accounts";
+  | "cga_monthly_accounts"
+  | "cppp_award_of_contract"
+  | "debarment_watchlists";
 
 interface LiveCivicPulseProps {
   onSelectSignal: (signalId: string) => void;
@@ -63,7 +65,16 @@ function fmtAmount(inrStr: string | null | undefined): string | null {
 function tagClasses(tag: string): string {
   switch (tag) {
     case "AUDIT_RED_FLAG":
+    case "DEBARMENT_RED_FLAG":
+    case "RED_FLAG_AWARD":
+    case "CLEARANCE_STALLED":
+    case "DISTRICT_STALLED":
       return "bg-rose-50 text-rose-700 ring-rose-200";
+    case "CONTRACT_AWARD":
+    case "LAND_NH_ACT_3A":
+    case "LAND_NH_ACT_3D":
+    case "SCHEME_PMGSY":
+      return "bg-sky-50 text-sky-800 ring-sky-200";
     case "SOVEREIGN_DEBT":
       return "bg-amber-50 text-amber-800 ring-amber-200";
     case "CABINET_DECISION":

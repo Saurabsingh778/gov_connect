@@ -1,0 +1,61 @@
+{
+  "scraper_code": "district_works_portals",
+  "mode": "FALLBACK_CACHE",
+  "items": [
+    {
+      "external_id": "PMGSY/UP/2026/ALG-104",
+      "title": "PMGSY (Aligarh, Uttar Pradesh): PMGSY-III Batch-I Upgradation of Iglas\u2013Gonda Rural Link Road (T04 to Gonda Mandi)",
+      "summary": "PMGSY work in Aligarh (Iglas Block), Uttar Pradesh \u2014 Utilization: 75.7% (IN_PROGRESS).",
+      "source_url": "https://omms.nic.in/",
+      "ministry_or_agency": "UP Rural Roads Development Agency (UPRRDA)",
+      "state": "Uttar Pradesh",
+      "amount_inr": "148500000.00",
+      "severity_or_tag": "SCHEME_PMGSY",
+      "published_at": null
+    },
+    {
+      "external_id": "PMGSY/UP/2026/ETH-209",
+      "title": "PMGSY (Etah, Uttar Pradesh): PMGSY-III Strengthening of Aliganj\u2013Jalesar Inter-Village All-Weather Road",
+      "summary": "PMGSY work in Etah (Aliganj Block), Uttar Pradesh \u2014 Utilization: 95.4% (COMPLETED).",
+      "source_url": "https://omms.nic.in/",
+      "ministry_or_agency": "UP Rural Roads Development Agency (UPRRDA)",
+      "state": "Uttar Pradesh",
+      "amount_inr": "96200000.00",
+      "severity_or_tag": "SCHEME_PMGSY",
+      "published_at": null
+    },
+    {
+      "external_id": "MPLADS/MH/2026/PUN-071",
+      "title": "MPLADS (Pune, Maharashtra): Construction of Smart Science Laboratory & Solar Microgrid at Zilla Parishad High School",
+      "summary": "MPLADS work in Pune (Baramati Parliamentary Constituency), Maharashtra \u2014 Utilization: 76.8% (IN_PROGRESS).",
+      "source_url": "https://mplads.gov.in/",
+      "ministry_or_agency": "District Collectorate Pune (MPLADS)",
+      "state": "Maharashtra",
+      "amount_inr": "18500000.00",
+      "severity_or_tag": "SCHEME_MPLADS",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/BR/2026/PAT-318",
+      "title": "EGRAMSWARAJ (Patna, Bihar): 15th Finance Commission Tied Grant Piped Drinking Water & Greywater Drainage Network",
+      "summary": "EGRAMSWARAJ work in Patna (Bihta Gram Panchayat), Bihar \u2014 Utilization: 27.8% (STALLED).",
+      "source_url": "https://egramswaraj.gov.in/",
+      "ministry_or_agency": "Bihta Gram Panchayat (eGramSwaraj)",
+      "state": "Bihar",
+      "amount_inr": "24500000.00",
+      "severity_or_tag": "DISTRICT_STALLED",
+      "published_at": null
+    },
+    {
+      "external_id": "PMGSY/OD/2026/SUN-412",
+      "title": "PMGSY (Sundargarh, Odisha): PMGSY Tribal Connectivity Bridge & Approach Road over Brahmani Tributary",
+      "summary": "PMGSY work in Sundargarh (Bonai Block), Odisha \u2014 Utilization: 72.9% (IN_PROGRESS).",
+      "source_url": "https://omms.nic.in/",
+      "ministry_or_agency": "Odisha Rural Works Department",
+      "state": "Odisha",
+      "amount_inr": "214000000.00",
+      "severity_or_tag": "SCHEME_PMGSY",
+      "published_at": null
+    }
+  ]
+}

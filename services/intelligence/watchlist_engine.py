@@ -27,6 +27,18 @@ def _normalize_entity_type(raw: str | None) -> str:
     val = str(raw or "ALL").strip().upper()
     if val in ("SIGNAL", "LIVE_SIGNAL", "SCRAPED_SIGNALS"):
         return "SCRAPED_SIGNAL"
+    if val in ("DEBARMENT", "DEBARMENTS", "DEBARMENT_ORDERS"):
+        return "DEBARMENT_ORDER"
+    if val in ("AWARD", "AWARDS", "CONTRACT_AWARDS"):
+        return "CONTRACT_AWARD"
+    if val in ("CONTRACTORS",):
+        return "CONTRACTOR"
+    if val in ("DISTRICT_WORK", "DISTRICT_WORKS", "PMGSY", "MPLADS"):
+        return "DISTRICT_WORK"
+    if val in ("CLEARANCE", "CLEARANCES", "PARIVESH", "ENV_CLEARANCE", "ENV_CLEARANCES"):
+        return "ENV_CLEARANCE"
+    if val in ("LAND_GAZETTE", "LAND_GAZETTES", "NHAI_LAND"):
+        return "LAND_GAZETTE"
     return val or "ALL"
 
 
@@ -48,6 +60,10 @@ def signal_to_watchlist_record(sig: Any) -> dict[str, Any]:
             "signal_type": sig.get("signal_type"),
             "ministry_or_agency": sig.get("ministry_or_agency"),
             "value_inr": sig.get("amount_inr"),
+            "district": meta.get("district") or sig.get("district"),
+            "is_stalled": bool(meta.get("is_stalled")) or str(sig.get("severity_or_tag") or "").upper() == "CLEARANCE_STALLED",
+            "contractor_name": meta.get("contractor_name") or sig.get("contractor_name"),
+            "is_debarred": bool(meta.get("is_active")) if sig.get("signal_type") == "DEBARMENT_ORDER" else bool(sig.get("is_debarred")),
         }
 
     meta = dict(getattr(sig, "raw_metadata_json", None) or {})
@@ -65,6 +81,10 @@ def signal_to_watchlist_record(sig: Any) -> dict[str, Any]:
         "signal_type": getattr(sig, "signal_type", None),
         "ministry_or_agency": getattr(sig, "ministry_or_agency", None),
         "value_inr": getattr(sig, "amount_inr", None),
+        "district": meta.get("district"),
+        "is_stalled": bool(meta.get("is_stalled")) or str(getattr(sig, "severity_or_tag", "") or "").upper() == "CLEARANCE_STALLED",
+        "contractor_name": meta.get("contractor_name"),
+        "is_debarred": bool(meta.get("is_active")) if getattr(sig, "signal_type", None) == "DEBARMENT_ORDER" else False,
     }
 
 
@@ -156,6 +176,32 @@ def match_record_to_filter(
             return False, ""
         reasons.append(f"Value<=₹{max_val:,.0f}")
 
+    if filter_query.get("debarred_only") is True:
+        is_deb = bool(record.get("is_debarred")) or str(record.get("severity_or_tag") or "").upper() == "DEBARMENT_RED_FLAG"
+        if not is_deb:
+            return False, ""
+        reasons.append("DebarmentRedFlag")
+
+    req_district = str(filter_query.get("district") or "").strip()
+    if req_district:
+        rec_dist = str(record.get("district") or "").strip()
+        if req_district.lower() not in rec_dist.lower():
+            return False, ""
+        reasons.append(f"District={rec_dist}")
+
+    if filter_query.get("stalled_clearances_only") is True:
+        is_st = bool(record.get("is_stalled")) or str(record.get("severity_or_tag") or "").upper() == "CLEARANCE_STALLED"
+        if not is_st:
+            return False, ""
+        reasons.append("ClearanceStalled")
+
+    req_contractor = str(filter_query.get("contractor_name") or "").strip()
+    if req_contractor:
+        rec_contractor = str(record.get("contractor_name") or record.get("title") or "").strip()
+        if req_contractor.lower() not in rec_contractor.lower():
+            return False, ""
+        reasons.append(f"Contractor={req_contractor}")
+
     raw_kw = str(filter_query.get("q") or filter_query.get("keywords") or "").strip()
     if raw_kw:
         haystack = " ".join(
@@ -172,6 +218,7 @@ def match_record_to_filter(
                 "ministry_or_agency",
                 "scraper_code",
                 "severity_or_tag",
+                "contractor_name",
             )
         ).lower()
         terms = [t.strip().lower() for t in raw_kw.replace(",", " ").split() if t.strip()]

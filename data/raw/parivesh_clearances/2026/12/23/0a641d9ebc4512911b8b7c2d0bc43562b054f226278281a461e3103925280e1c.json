@@ -1,0 +1,50 @@
+{
+  "scraper_code": "parivesh_clearances",
+  "mode": "FALLBACK_CACHE",
+  "items": [
+    {
+      "external_id": "IA/UP/INFRA2/492104/2025",
+      "title": "PARIVESH EC (EDS_RAISED): Four-Laning of NH-19 Agra\u2013Aligarh Economic Corridor Package-IV (Km 140 to Km 204)",
+      "summary": "Proposal IA/UP/INFRA2/492104/2025 by National Highways Authority of India (NHAI) in Aligarh, Uttar Pradesh \u2014 Stage: EDS_RAISED (245d).",
+      "source_url": "https://parivesh.nic.in/",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Uttar Pradesh",
+      "amount_inr": "6840000000.00",
+      "severity_or_tag": "CLEARANCE_STALLED",
+      "published_at": null
+    },
+    {
+      "external_id": "FP/MH/ROAD/148201/2025",
+      "title": "PARIVESH FC (STAGE_1_FC): Diversion of 38.6 ha Forest Land for NH-44 Nagpur\u2013Wardha Corridor Widening",
+      "summary": "Proposal FP/MH/ROAD/148201/2025 by National Highways Authority of India (NHAI) in Wardha, Maharashtra \u2014 Stage: STAGE_1_FC (210d).",
+      "source_url": "https://parivesh.nic.in/",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Maharashtra",
+      "amount_inr": "4250000000.00",
+      "severity_or_tag": "CLEARANCE_STALLED",
+      "published_at": null
+    },
+    {
+      "external_id": "IA/GJ/MIS/501882/2026",
+      "title": "PARIVESH CRZ (EC_GRANTED): Dedicated Freight Corridor Western Spur (DFCCIL-WDFC) Coastal Logistics Terminal \u2014 Bharuch",
+      "summary": "Proposal IA/GJ/MIS/501882/2026 by Dedicated Freight Corridor Corporation of India Ltd. in Bharuch, Gujarat \u2014 Stage: EC_GRANTED (92d).",
+      "source_url": "https://parivesh.nic.in/",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Gujarat",
+      "amount_inr": "5120000000.00",
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": null
+    },
+    {
+      "external_id": "FP/OD/TRANS/152904/2026",
+      "title": "PARIVESH FC (DEFERRED): 400 kV Double Circuit Transmission Line across Sundargarh Industrial Corridor",
+      "summary": "Proposal FP/OD/TRANS/152904/2026 by Power Grid Corporation of India Ltd. (PGCIL) in Sundargarh, Odisha \u2014 Stage: DEFERRED (134d).",
+      "source_url": "https://parivesh.nic.in/",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Odisha",
+      "amount_inr": "2950000000.00",
+      "severity_or_tag": "CLEARANCE_STALLED",
+      "published_at": null
+    }
+  ]
+}

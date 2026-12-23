@@ -1,0 +1,17 @@
+{
+  "scraper_code": "nhai_land_gazettes",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "CG-DL-E-22122026-278997",
+      "title": "Land Gazette OTHER (Delhi): Recent Extra Ordinary Gazettes Ministry Subject Publish Date Gazette ID Download Ministry of Road Transport and Highways Publication of user fee notification... 22-Dec-2026 CG-DL-E-22122026-278997 1.17 MB Employees State Insurance Corporation The following draft regulations, which the Co... 22-Dec-2026 CG-DL-E-22122026-278995 0.53 MB Employees State Insuranc",
+      "summary": "OTHER land acquisition notification in Delhi",
+      "source_url": "https://egazette.gov.in/RecentUploads.aspx?Category=1",
+      "ministry_or_agency": "Ministry of Road Transport and Highways (MoRTH)",
+      "state": "Delhi",
+      "amount_inr": null,
+      "severity_or_tag": "LAND_OTHER",
+      "published_at": null
+    }
+  ]
+}

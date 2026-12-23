@@ -1,0 +1,226 @@
+{
+  "scraper_code": "parivesh_clearances",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "IA/CG/CMIN/21032/2005",
+      "title": "PARIVESH EC (EC_GRANTED): Chotia I captive coal mining project",
+      "summary": "Proposal IA/CG/CMIN/21032/2005 (EC) in Korba \u2014 Stage: EC_GRANTED (3493d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/050620155UAITJ4BTransferECletterofChotiaI.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2005-11-10T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/CG/CMIN/6998/2012",
+      "title": "PARIVESH EC (EC_GRANTED): Parsa East & Kanta Basan opencast mine",
+      "summary": "Proposal IA/CG/CMIN/6998/2012 (EC) in Sarguja \u2014 Stage: EC_GRANTED (2658d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/25062015DAZ3HU3SRevalidationofECofParsaEastandKanta.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2008-03-15T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/CG/CMIN/7596/2012",
+      "title": "PARIVESH EC (EC_GRANTED): Gare Pelma sector III opencast cum underground coal mine project",
+      "summary": "Proposal IA/CG/CMIN/7596/2012 (EC) in Raigarh \u2014 Stage: EC_GRANTED (1427d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/19042017SY5FIW1S11015-168-2009-IA-II-CORSS.pdf",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2013-05-23T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/CG/CMIN/7679/2010",
+      "title": "PARIVESH EC (EC_GRANTED): Gare IV/4 OCP Expansion (0.48 MTPA to 1 MTPA of which 0.4 MTPA OC & 0.6 MTPA UG in ML area 701.512 ha)",
+      "summary": "Proposal IA/CG/CMIN/7679/2010 (EC) in Raigarh \u2014 Stage: EC_GRANTED (765d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/18042015NRE1IJTEGareIV_4Transferletter.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2013-03-12T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/CG/CMIN/8287/2009",
+      "title": "PARIVESH EC (EC_GRANTED): Talaipalli OCP",
+      "summary": "Proposal IA/CG/CMIN/8287/2009 (EC) in Raigarh \u2014 Stage: EC_GRANTED (1029d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/30102015UG4MB3K7ECletterofTalaipalli.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2013-01-02T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/CG/CMIN/8659/2008",
+      "title": "PARIVESH EC (EC_GRANTED): Gare IV/8 Coal Mine",
+      "summary": "Proposal IA/CG/CMIN/8659/2008 (EC) in Raigarh \u2014 Stage: EC_GRANTED (2361d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/15062015L1BND9YATransferofECofGareIV_8ofAmbujaCementsLtd.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2008-12-22T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/CG/CMIN/8756/2004",
+      "title": "PARIVESH EC (EC_GRANTED): Karwahi Opencast Coal Mine Project",
+      "summary": "Proposal IA/CG/CMIN/8756/2004 (EC) in Raigarh \u2014 Stage: EC_GRANTED (3512d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/120520152LW9B1BJLetter_KarwahiOC.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2005-09-28T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/CG/MIN/21990/2000",
+      "title": "PARIVESH EC (EC_GRANTED): Underground Captive coal mine village Milupara kondkel",
+      "summary": "Proposal IA/CG/MIN/21990/2000 (EC) in Raigarh(Chhattisgarh) \u2014 Stage: EC_GRANTED (5341d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/14072015ITH51TYECorrigendumtoGareIV-5-UG.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2000-08-31T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/11097/2008",
+      "title": "PARIVESH EC (EC_GRANTED): Chattibariatu Coal Mine Block",
+      "summary": "Proposal IA/JH/CMIN/11097/2008 (EC) in Hazaribagh \u2014 Stage: EC_GRANTED (2145d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/040320168VCDOXU2LetterofChhattibaria.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2010-04-19T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/11229/2006",
+      "title": "PARIVESH EC (EC_GRANTED): Parbatpur Coal Project",
+      "summary": "Proposal IA/JH/CMIN/11229/2006 (EC) in Bokaro \u2014 Stage: EC_GRANTED (3617d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/08122016RFYH80Q3TransferletterofParbatpurJ-11015-236-2006-IA-II-(M)-CORRS.pdf",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2007-01-11T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/11354/2006",
+      "title": "PARIVESH EC (EC_GRANTED): Moitra Coal Mining Project",
+      "summary": "Proposal IA/JH/CMIN/11354/2006 (EC) in Hazaribagh \u2014 Stage: EC_GRANTED (2947d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/15062015R42HLXMRTransferofECofMoitraCoalMiningprojectofJSWSteelLtd.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2007-05-16T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/11523/2006",
+      "title": "PARIVESH EC (EC_GRANTED): Tokisud North Sub Bloc",
+      "summary": "Proposal IA/JH/CMIN/11523/2006 (EC) in Hazaribagh \u2014 Stage: EC_GRANTED (2422d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/13052015LOICN51KLetter_TransferofECTokisud.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2008-09-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/11596/2006",
+      "title": "PARIVESH EC (EC_GRANTED): Kathantia Coal Project",
+      "summary": "Proposal IA/JH/CMIN/11596/2006 (EC) in Palamau \u2014 Stage: EC_GRANTED (3223d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/18042015APLUEJTGKathautiaTransferletter.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2006-06-19T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/7/2009",
+      "title": "PARIVESH EC (EC_GRANTED): Dumri Coalmine (1 MTPA in 383 ha)",
+      "summary": "Proposal IA/JH/CMIN/7/2009 (EC) in Hazaribagh \u2014 Stage: EC_GRANTED (2136d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/31102016CUEOSM6OJ-11015-239-2008-IA-II-M-Pt-CORRS.pdf",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2010-12-23T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/7279/2007",
+      "title": "PARIVESH EC (EC_GRANTED): Kerandari Coal Mine",
+      "summary": "Proposal IA/JH/CMIN/7279/2007 (EC) in Hazaribagh, \u2014 Stage: EC_GRANTED (2037d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/30102015SU90Q1OFECletterofKerendhariA.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2010-03-31T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/7488/2008",
+      "title": "PARIVESH EC (EC_GRANTED): Jitpur Opencast Coalmine",
+      "summary": "Proposal IA/JH/CMIN/7488/2008 (EC) in Godda \u2014 Stage: EC_GRANTED (2240d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/07072015LF5XDY64Transferofjitpur.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2009-05-18T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/8012/2008",
+      "title": "PARIVESH EC (EC_GRANTED): Meral Coalmine Project (0.5 MTPA)",
+      "summary": "Proposal IA/JH/CMIN/8012/2008 (EC) in Palamau \u2014 Stage: EC_GRANTED (2112d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/07072015OS60QYP6TransferletterofMeralOCP.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2009-09-23T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/8029/2008",
+      "title": "PARIVESH EC (EC_GRANTED): Pachwara North Captive Coal Mine Block",
+      "summary": "Proposal IA/JH/CMIN/8029/2008 (EC) in Palamau \u2014 Stage: EC_GRANTED (2112d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/070720156KEODGD5TransferPachhwaranorth.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2009-09-23T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/8142/2010",
+      "title": "PARIVESH EC (EC_GRANTED): Ganeshpur Opencast Coalmine Project (5.5 MTPA in 398 ha project area)",
+      "summary": "Proposal IA/JH/CMIN/8142/2010 (EC) in Latehar \u2014 Stage: EC_GRANTED (502d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/150620150QZMB3E1TransferofECofGaneshpurOCofGMR.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2014-01-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "IA/JH/CMIN/8220/2011",
+      "title": "PARIVESH EC (EC_GRANTED): Mandla (South) (0.3 MTPA) over 560 ha) Underground Project",
+      "summary": "Proposal IA/JH/CMIN/8220/2011 (EC) in Chindwara \u2014 Stage: EC_GRANTED (889d pending)",
+      "source_url": "https://environmentclearance.nic.in/writereaddata/transnewpdf/15062015Y7KNVPJSTransferofECofMandlaSouthUGofJaypeeCementCorpLtd.PDF",
+      "ministry_or_agency": "Ministry of Environment, Forest and Climate Change (MoEFCC)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "CLEARANCE_EC_GRANTED",
+      "published_at": "2013-01-02T00:00:00+00:00"
+    }
+  ]
+}
