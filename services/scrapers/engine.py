@@ -374,6 +374,8 @@ def persist_scraped_batch(
     items: list[RawSignalItem],
     duration_ms: int,
     error_message: str | None = None,
+    harvest_proofs: bool = False,
+    max_proofs_per_signal: int = 3,
 ) -> dict[str, Any]:
     """Persist scraped signals, archive raw JSON, record `scraper_runs`, and auto-link into `entity_links`."""
     from sqlalchemy import select
@@ -623,6 +625,22 @@ def persist_scraped_batch(
         except Exception:
             crosswire_stats = {}
 
+    # Phase 10.4b Proof & Official Document Harvesting (PDF / CSV / TXT / XLSX / DOCX)
+    proof_harvest_stats: dict[str, Any] = {}
+    if harvest_proofs and mode not in ("FALLBACK_CACHE", "LIVE_FAILED") and persisted_signals:
+        try:
+            from services.scrapers.proof_harvester import harvest_proofs_for_signals
+
+            proof_harvest_stats = harvest_proofs_for_signals(
+                session,
+                persisted_signals,
+                max_proofs_per_signal=max_proofs_per_signal,
+                fetch_content=True,
+            )
+            links_created += int(proof_harvest_stats.get("entity_links_created", 0))
+        except Exception:
+            proof_harvest_stats = {}
+
     if mode == "LIVE_FAILED":
         status = "FAILED"
     else:
@@ -686,6 +704,7 @@ def persist_scraped_batch(
         "entity_links_created": links_created,
         "watchlist_alerts_created": watchlist_alerts_created,
         "crosswire_stats": crosswire_stats,
+        "proof_harvest_stats": proof_harvest_stats,
         "duration_ms": duration_ms,
         "error_message": error_message,
     }

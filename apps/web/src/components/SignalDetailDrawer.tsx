@@ -5,8 +5,11 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Building2,
+  CheckCircle2,
   Clock,
+  Download,
   ExternalLink,
+  FileCheck2,
   FileText,
   IndianRupee,
   Languages,
@@ -20,6 +23,7 @@ import {
 } from "lucide-react";
 import { ProvenanceBadge, type DataProvenance } from "@/components/ProvenanceBadge";
 import { getApiAuthHeaders } from "@/components/apiAuth";
+import { DocumentViewerModal } from "@/components/DocumentViewerModal";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
@@ -83,6 +87,28 @@ interface ResolvedEntityLink {
   target_label: string | null;
 }
 
+interface ProofDocumentItem {
+  proof_id: string;
+  signal_id: string;
+  raw_doc_id: string | null;
+  scraper_code: string;
+  document_url: string;
+  document_title: string | null;
+  file_type: string;
+  mime_type: string;
+  discovery_method: string;
+  verification_status: string;
+  sha256_hash: string | null;
+  byte_size: number | null;
+  page_count: number | null;
+  row_count: number | null;
+  extracted_text_preview: string | null;
+  extracted_amount_inr: string | null;
+  pii_redactions: number;
+  preview_url: string | null;
+  download_url: string | null;
+}
+
 interface ScrapedSignalDetail {
   signal_id: string;
   scraper_code: string;
@@ -109,6 +135,9 @@ interface ScrapedSignalDetail {
   fiscal_flows: LinkedFiscalFlow[];
   workforce: LinkedWorkforceSummary | null;
   related_tenders: LinkedTender[];
+  proof_documents_count?: number;
+  has_verified_proof?: boolean;
+  proof_documents?: ProofDocumentItem[];
 }
 
 interface SignalDetailDrawerProps {
@@ -166,6 +195,8 @@ export function SignalDetailDrawer({ signalId, onClose }: SignalDetailDrawerProp
   const [detail, setDetail] = useState<ScrapedSignalDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [translating, setTranslating] = useState(false);
+  const [harvestingProofs, setHarvestingProofs] = useState(false);
+  const [viewerDoc, setViewerDoc] = useState<{ docId: string; title: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -226,6 +257,34 @@ export function SignalDetailDrawer({ signalId, onClose }: SignalDetailDrawerProp
       setError(err instanceof Error ? err.message : "Failed to translate signal");
     } finally {
       setTranslating(false);
+    }
+  };
+
+  const handleHarvestSignalProofs = async () => {
+    if (!detail) return;
+    setHarvestingProofs(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `${API_BASE}/scrapers/proofs/harvest?signal_id=${encodeURIComponent(detail.signal_id)}&only_missing=false`,
+        {
+          method: "POST",
+          headers: getApiAuthHeaders(),
+        }
+      );
+      if (!res.ok) {
+        const hint = res.status === 401 || res.status === 403 ? " — set a write:scrapers API key on the Developer API page" : "";
+        throw new Error(`Proof harvest failed (HTTP ${res.status}${hint})`);
+      }
+      const reload = await fetch(`${API_BASE}/scrapers/signals/${encodeURIComponent(detail.signal_id)}/detail`);
+      if (reload.ok) {
+        const updated: ScrapedSignalDetail = await reload.json();
+        setDetail(updated);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to harvest official proof documents");
+    } finally {
+      setHarvestingProofs(false);
     }
   };
 
@@ -417,6 +476,129 @@ export function SignalDetailDrawer({ signalId, onClose }: SignalDetailDrawerProp
                     )}
                   </div>
                 </div>
+              </section>
+
+              {/* Official Proof Documents (Phase 10.4b PDF / CSV / TXT / XLSX Evidence) */}
+              <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-4 py-3 bg-emerald-50/70 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <FileCheck2 className="h-4 w-4 text-emerald-700" />
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-emerald-950">
+                      Official Proof Documents ({detail.proof_documents?.length ?? 0})
+                    </h3>
+                    {detail.has_verified_proof && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Archived &amp; Verified
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={harvestingProofs}
+                    onClick={() => void handleHarvestSignalProofs()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${harvestingProofs ? "animate-spin" : ""}`} />
+                    {harvestingProofs ? "Gathering Proofs..." : "Gather Proofs Now"}
+                  </button>
+                </div>
+
+                {!detail.proof_documents || detail.proof_documents.length === 0 ? (
+                  <p className="p-4 text-xs text-slate-500">
+                    No official PDF, CSV, TXT, or XLSX proof attachments archived yet for this signal. Click{" "}
+                    <strong>Gather Proofs Now</strong> to scan the official source page and archive proof files.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {detail.proof_documents.map((p) => (
+                      <div key={p.proof_id} className="p-4 space-y-2">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white">
+                                {p.file_type}
+                              </span>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                  p.verification_status === "VERIFIED_ARCHIVED"
+                                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
+                                    : p.verification_status === "FETCH_FAILED"
+                                      ? "bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-200"
+                                      : "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200"
+                                }`}
+                              >
+                                {p.verification_status.replace(/_/g, " ")}
+                              </span>
+                              {p.byte_size != null && (
+                                <span className="text-[10px] font-mono text-slate-500">
+                                  {p.byte_size >= 1024 * 1024
+                                    ? `${(p.byte_size / (1024 * 1024)).toFixed(2)} MB`
+                                    : `${Math.max(1, Math.round(p.byte_size / 1024))} KB`}
+                                </span>
+                              )}
+                              {p.page_count != null && (
+                                <span className="text-[10px] text-slate-500">{p.page_count} pages</span>
+                              )}
+                              {p.row_count != null && (
+                                <span className="text-[10px] text-slate-500">{p.row_count} rows</span>
+                              )}
+                              {p.sha256_hash && (
+                                <span className="text-[10px] font-mono text-slate-400">
+                                  SHA256:{p.sha256_hash.slice(0, 10)}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs font-semibold text-slate-900 mt-1">
+                              {p.document_title || p.document_url}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {p.raw_doc_id && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setViewerDoc({
+                                    docId: p.raw_doc_id as string,
+                                    title: p.document_title || `${p.file_type} Official Proof`,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                              >
+                                <FileText className="h-3 w-3" />
+                                Inspect Proof
+                              </button>
+                            )}
+                            {p.download_url && (
+                              <a
+                                href={`${API_BASE.replace(/\/api\/v1$/, "")}${p.download_url}`}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+                              >
+                                <Download className="h-3 w-3" />
+                                Download
+                              </a>
+                            )}
+                            <a
+                              href={p.document_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+                            >
+                              Source
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        </div>
+                        {p.extracted_text_preview && (
+                          <pre className="text-[11px] text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-2.5 whitespace-pre-wrap font-mono max-h-36 overflow-y-auto">
+                            {p.extracted_text_preview.slice(0, 500)}
+                            {p.extracted_text_preview.length > 500 ? "..." : ""}
+                          </pre>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
 
               {/* Linked Ministry Budget (Phase 7 fiscal_flows) */}
@@ -657,6 +839,11 @@ export function SignalDetailDrawer({ signalId, onClose }: SignalDetailDrawerProp
           )}
         </div>
       </div>
+      <DocumentViewerModal
+        docId={viewerDoc?.docId ?? null}
+        title={viewerDoc?.title}
+        onClose={() => setViewerDoc(null)}
+      />
     </div>
   );
 }

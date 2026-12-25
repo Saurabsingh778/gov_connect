@@ -18,6 +18,7 @@ from app.db.models import (
     EntityLink,
     FiscalFlow,
     GeoRegion,
+    ProofDocument,
     ScrapedSignal,
     ScraperRun,
     Tender,
@@ -34,7 +35,11 @@ from app.schemas.scrapers import (
     LinkedTenderOut,
     LinkedWorkforceGroupOut,
     LinkedWorkforceSummaryOut,
+    ProofDocumentOut,
+    ProofHarvestResponse,
+    ProofVaultSummaryResponse,
     ResolvedEntityLinkOut,
+    ScraperProofCoverageOut,
     ScrapedSignalDetailOut,
     ScrapedSignalOut,
     ScraperCardStatus,
@@ -46,11 +51,44 @@ from app.schemas.scrapers import (
 )
 from services.connectors.db_utils import SessionLocal
 from services.scrapers.portals import SCRAPER_REGISTRY, run_live_scraper
+from services.scrapers.proof_harvester import harvest_proofs_from_db
 from services.scrapers.translator import (
     build_bilingual_metadata,
     detect_script_language,
     translate_text,
 )
+
+
+def _serialize_proof(p: ProofDocument, *, signal_title: str | None = None) -> ProofDocumentOut:
+    return ProofDocumentOut(
+        proof_id=p.proof_id,
+        signal_id=p.signal_id,
+        raw_doc_id=p.raw_doc_id,
+        scraper_code=p.scraper_code,
+        document_url=p.document_url,
+        document_title=p.document_title,
+        file_type=p.file_type,
+        mime_type=p.mime_type,
+        discovery_method=p.discovery_method,
+        verification_status=p.verification_status,
+        sha256_hash=p.sha256_hash,
+        byte_size=p.byte_size,
+        page_count=p.page_count,
+        row_count=p.row_count,
+        extracted_text_preview=p.extracted_text_preview,
+        extracted_amount_inr=p.extracted_amount_inr,
+        pii_redactions=p.pii_redactions,
+        http_status=p.http_status,
+        s3_key=p.s3_key,
+        error_message=p.error_message,
+        metadata_json=dict(p.metadata_json or {}),
+        discovered_at=p.discovered_at,
+        fetched_at=p.fetched_at,
+        preview_url=f"/api/v1/documents/{p.raw_doc_id}/preview" if p.raw_doc_id else None,
+        download_url=f"/api/v1/documents/{p.raw_doc_id}/raw?download=true" if p.raw_doc_id else None,
+        signal_title=signal_title,
+    )
+
 
 scrapers_router = APIRouter()
 
@@ -84,6 +122,20 @@ async def get_scrapers_status(db: AsyncSession = Depends(get_db)) -> ScrapersSta
     )
     total_runs = int((await db.execute(select(func.count(ScraperRun.run_id)))).scalar_one() or 0)
 
+    proof_stats_rows = (
+        await db.execute(
+            select(
+                ProofDocument.scraper_code,
+                func.count(ProofDocument.proof_id),
+                func.count(func.distinct(ProofDocument.signal_id)),
+            )
+            .where(ProofDocument.verification_status == "VERIFIED_ARCHIVED")
+            .group_by(ProofDocument.scraper_code)
+        )
+    ).all()
+    proofs_by_scraper = {code: (int(pcnt), int(scnt)) for code, pcnt, scnt in proof_stats_rows}
+    verified_proofs_total = sum(pcnt for pcnt, _ in proofs_by_scraper.values())
+
     cards: list[ScraperCardStatus] = []
     for code, spec in SCRAPER_REGISTRY.items():
         latest_run = (
@@ -108,6 +160,12 @@ async def get_scrapers_status(db: AsyncSession = Depends(get_db)) -> ScrapersSta
                 last_items_fetched=latest_run.items_fetched if latest_run else 0,
                 last_items_new=latest_run.items_new if latest_run else 0,
                 last_duration_ms=latest_run.duration_ms if latest_run else 0,
+                proofs_verified_count=proofs_by_scraper.get(code, (0, 0))[0],
+                proof_coverage_pct=(
+                    round((proofs_by_scraper.get(code, (0, 0))[1] / sig_counts.get(code, 0)) * 100.0, 1)
+                    if sig_counts.get(code, 0) > 0
+                    else 0.0
+                ),
             )
         )
 
@@ -117,6 +175,7 @@ async def get_scrapers_status(db: AsyncSession = Depends(get_db)) -> ScrapersSta
         audit_red_flags_count=audit_red_flags,
         sovereign_debt_signals_count=sovereign_debt_signals,
         total_runs=total_runs,
+        verified_proofs_count=verified_proofs_total,
         scrapers=cards,
     )
 
@@ -129,6 +188,7 @@ async def trigger_live_scrape(
     ),
     max_items: int = Query(default=20, ge=1, le=50),
     allow_sample: bool | None = Query(default=None, description="Allow offline sample fallback (always blocked in production)"),
+    harvest_proofs: bool = Query(default=False, description="Also discover, download & archive official PDF/CSV/TXT proof attachments"),
     _principal: AuthPrincipal = Depends(require_scope("write:scrapers")),
 ) -> TriggerScrapeResponse:
     """Trigger a live scrape right now from Mission Control and persist new signals + entity_links."""
@@ -141,7 +201,13 @@ async def trigger_live_scrape(
 
     def _run_sync() -> list[dict]:
         with SessionLocal() as sync_session:
-            return run_live_scraper(sync_session, scraper_code=normalized, max_items=max_items, allow_sample=allow_sample)
+            return run_live_scraper(
+                sync_session,
+                scraper_code=normalized,
+                max_items=max_items,
+                allow_sample=allow_sample,
+                harvest_proofs=harvest_proofs,
+            )
 
     results = await run_in_threadpool(_run_sync)
     return TriggerScrapeResponse(
@@ -301,6 +367,7 @@ async def list_scraped_signals(
     severity: str | None = Query(default=None),
     state: str | None = Query(default=None),
     q: str | None = Query(default=None),
+    only_with_proof: bool = Query(default=False, description="Only return signals that have at least one verified archived proof document"),
     include_samples: bool | None = Query(default=None, description="Include SAMPLE fallback rows (ignored in production)"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=30, ge=1, le=100),
@@ -329,6 +396,12 @@ async def list_scraped_signals(
             )
         )
 
+    if only_with_proof:
+        proof_subq = select(ProofDocument.signal_id).where(
+            ProofDocument.verification_status == "VERIFIED_ARCHIVED"
+        )
+        filters.append(ScrapedSignal.signal_id.in_(proof_subq))
+
     if filters:
         stmt = stmt.where(*filters)
         count_stmt = count_stmt.where(*filters)
@@ -353,6 +426,22 @@ async def list_scraped_signals(
             )
         ).all()
         link_counts = {fid: int(cnt) for fid, cnt in link_rows}
+
+    proof_meta_by_sig: dict[uuid.UUID, tuple[int, bool, uuid.UUID | None]] = {}
+    if sig_ids:
+        p_rows = (
+            await db.execute(
+                select(ProofDocument).where(ProofDocument.signal_id.in_(sig_ids))
+            )
+        ).scalars().all()
+        for pr in p_rows:
+            cnt, has_v, primary_doc = proof_meta_by_sig.get(pr.signal_id, (0, False, None))
+            is_v = pr.verification_status == "VERIFIED_ARCHIVED"
+            proof_meta_by_sig[pr.signal_id] = (
+                cnt + 1,
+                has_v or is_v,
+                primary_doc or (pr.raw_doc_id if is_v else None),
+            )
 
     items: list[ScrapedSignalOut] = []
     for r in rows:
@@ -391,6 +480,9 @@ async def list_scraped_signals(
                 scraped_at=r.scraped_at,
                 data_provenance=classify_signal_provenance(meta, external_id=r.external_id),
                 entity_links_count=link_counts.get(r.signal_id, 0),
+                proof_documents_count=proof_meta_by_sig.get(r.signal_id, (0, False, None))[0],
+                has_verified_proof=proof_meta_by_sig.get(r.signal_id, (0, False, None))[1],
+                primary_proof_raw_doc_id=proof_meta_by_sig.get(r.signal_id, (0, False, None))[2],
             )
         )
     effective_include_samples = False if settings.is_production else (settings.samples_allowed if include_samples is None else include_samples)
@@ -478,7 +570,19 @@ async def get_scraped_signal_detail(
     geo_ids = {lk.to_id for lk in link_rows if lk.to_type == "GEO_REGION"}
     linked_flow_ids = {lk.to_id for lk in link_rows if lk.to_type == "FISCAL_FLOW"}
 
-    label_map: dict[uuid.UUID, str] = {}
+    proof_rows = (
+        await db.execute(
+            select(ProofDocument)
+            .where(ProofDocument.signal_id == signal_id)
+            .order_by(desc(ProofDocument.verification_status == "VERIFIED_ARCHIVED"), desc(ProofDocument.discovered_at))
+        )
+    ).scalars().all()
+    proofs_out = [_serialize_proof(pr, signal_title=row.title) for pr in proof_rows]
+
+    label_map: dict[uuid.UUID, str] = {
+        pr.proof_id: f"[{pr.file_type}] {pr.document_title or pr.document_url}"
+        for pr in proof_rows
+    }
     if dept_ids:
         for d in (await db.execute(select(Department).where(Department.department_id.in_(dept_ids)))).scalars().all():
             label_map[d.department_id] = d.name
@@ -714,6 +818,13 @@ async def get_scraped_signal_detail(
         fiscal_flows=flows_out,
         workforce=workforce_out,
         related_tenders=related_tenders,
+        proof_documents_count=len(proofs_out),
+        has_verified_proof=any(pr.verification_status == "VERIFIED_ARCHIVED" for pr in proof_rows),
+        primary_proof_raw_doc_id=next(
+            (pr.raw_doc_id for pr in proof_rows if pr.verification_status == "VERIFIED_ARCHIVED" and pr.raw_doc_id),
+            None,
+        ),
+        proof_documents=proofs_out,
     )
 
 
@@ -768,3 +879,177 @@ async def export_scraped_signals(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="govconnect_live_signals.csv"'},
     )
+
+
+@scrapers_router.get(
+    "/scrapers/proofs/summary",
+    response_model=ProofVaultSummaryResponse,
+    tags=["scrapers"],
+)
+async def get_proof_vault_summary(db: AsyncSession = Depends(get_db)) -> ProofVaultSummaryResponse:
+    """Phase 10.4b Proof Vault coverage telemetry across all 15 live civic scrapers."""
+    sig_counts = {
+        code: int(cnt)
+        for code, cnt in (
+            await db.execute(
+                select(ScrapedSignal.scraper_code, func.count(ScrapedSignal.signal_id)).group_by(
+                    ScrapedSignal.scraper_code
+                )
+            )
+        ).all()
+    }
+    total_signals = sum(sig_counts.values())
+
+    proofs = (await db.execute(select(ProofDocument))).scalars().all()
+    verified_signals_global: set[uuid.UUID] = set()
+    by_file_type_global: dict[str, int] = {}
+    verified_count = 0
+    discovered_count = 0
+    failed_count = 0
+    total_bytes = 0
+    total_pii = 0
+
+    per_scraper: dict[str, dict] = {}
+    for p in proofs:
+        bucket = per_scraper.setdefault(
+            p.scraper_code, {"signals": set(), "verified": 0, "file_types": {}}
+        )
+        if p.verification_status == "VERIFIED_ARCHIVED":
+            verified_count += 1
+            verified_signals_global.add(p.signal_id)
+            bucket["signals"].add(p.signal_id)
+            bucket["verified"] += 1
+            by_file_type_global[p.file_type] = by_file_type_global.get(p.file_type, 0) + 1
+            bucket["file_types"][p.file_type] = bucket["file_types"].get(p.file_type, 0) + 1
+            total_bytes += int(p.byte_size or 0)
+            total_pii += int(p.pii_redactions or 0)
+        elif p.verification_status == "DISCOVERED_ONLY":
+            discovered_count += 1
+        else:
+            failed_count += 1
+
+    scraper_rows: list[ScraperProofCoverageOut] = []
+    for code, spec in SCRAPER_REGISTRY.items():
+        s_total = sig_counts.get(code, 0)
+        b = per_scraper.get(code, {"signals": set(), "verified": 0, "file_types": {}})
+        s_with_proof = len(b["signals"])
+        scraper_rows.append(
+            ScraperProofCoverageOut(
+                scraper_code=code,
+                display_name=spec.display_name,
+                total_signals=s_total,
+                signals_with_proof=s_with_proof,
+                verified_proofs=b["verified"],
+                proof_coverage_pct=round((s_with_proof / s_total) * 100.0, 1) if s_total > 0 else 0.0,
+                file_types=b["file_types"],
+            )
+        )
+
+    return ProofVaultSummaryResponse(
+        total_signals=total_signals,
+        signals_with_verified_proof=len(verified_signals_global),
+        overall_coverage_pct=(
+            round((len(verified_signals_global) / total_signals) * 100.0, 1) if total_signals > 0 else 0.0
+        ),
+        total_proofs=len(proofs),
+        verified_proofs=verified_count,
+        discovered_only_proofs=discovered_count,
+        failed_proofs=failed_count,
+        total_bytes_archived=total_bytes,
+        total_pii_redactions=total_pii,
+        by_file_type=by_file_type_global,
+        scrapers=scraper_rows,
+    )
+
+
+@scrapers_router.get(
+    "/scrapers/proofs",
+    response_model=PaginatedResponse[ProofDocumentOut],
+    tags=["scrapers"],
+)
+async def list_proof_documents(
+    scraper_code: str | None = Query(default=None),
+    file_type: str | None = Query(default=None),
+    verification_status: str | None = Query(default=None),
+    signal_id: uuid.UUID | None = Query(default=None),
+    q: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=30, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+) -> PaginatedResponse[ProofDocumentOut]:
+    """Browse verified official PDF, CSV, TXT, XLSX, and DOCX proof documents harvested from government portals."""
+    stmt = select(ProofDocument, ScrapedSignal.title.label("sig_title")).outerjoin(
+        ScrapedSignal, ProofDocument.signal_id == ScrapedSignal.signal_id
+    )
+    count_stmt = select(func.count(ProofDocument.proof_id))
+
+    filters = []
+    if scraper_code and scraper_code.upper() != "ALL":
+        filters.append(ProofDocument.scraper_code == scraper_code.strip().lower())
+    if file_type and file_type.upper() != "ALL":
+        filters.append(ProofDocument.file_type == file_type.strip().upper())
+    if verification_status and verification_status.upper() != "ALL":
+        filters.append(ProofDocument.verification_status == verification_status.strip().upper())
+    if signal_id is not None:
+        filters.append(ProofDocument.signal_id == signal_id)
+    if q:
+        pat = f"%{q.strip()}%"
+        filters.append(
+            or_(
+                ProofDocument.document_title.ilike(pat),
+                ProofDocument.document_url.ilike(pat),
+                ProofDocument.extracted_text_preview.ilike(pat),
+            )
+        )
+
+    if filters:
+        stmt = stmt.where(*filters)
+        count_stmt = count_stmt.where(*filters)
+
+    total = int((await db.execute(count_stmt)).scalar_one() or 0)
+    rows = (
+        await db.execute(
+            stmt.order_by(desc(ProofDocument.fetched_at).nullslast(), desc(ProofDocument.discovered_at))
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).all()
+
+    items = [_serialize_proof(p, signal_title=sig_title) for p, sig_title in rows]
+    return PaginatedResponse[ProofDocumentOut](total=total, page=page, page_size=page_size, items=items)
+
+
+@scrapers_router.post(
+    "/scrapers/proofs/harvest",
+    response_model=ProofHarvestResponse,
+    tags=["scrapers"],
+)
+async def trigger_proof_harvest(
+    scraper_code: str = Query(default="all", description="Scraper code or 'all'"),
+    signal_id: uuid.UUID | None = Query(default=None, description="Optional single signal_id to harvest proofs for"),
+    max_signals: int = Query(default=25, ge=1, le=100),
+    max_proofs_per_signal: int = Query(default=3, ge=1, le=8),
+    only_missing: bool = Query(default=True, description="Skip signals that already have verified proofs"),
+    _principal: AuthPrincipal = Depends(require_scope("write:scrapers")),
+) -> ProofHarvestResponse:
+    """Trigger Phase 10.4b official document proof harvesting (PDF/CSV/TXT/XLSX) on demand."""
+    normalized = scraper_code.strip().lower()
+    if signal_id is None and normalized != "all" and normalized not in SCRAPER_REGISTRY:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown scraper_code '{scraper_code}'. Allowed: all, {', '.join(SCRAPER_REGISTRY.keys())}",
+        )
+
+    def _run_harvest() -> dict:
+        with SessionLocal() as sync_session:
+            return harvest_proofs_from_db(
+                sync_session,
+                scraper_code=normalized,
+                signal_id=signal_id,
+                max_signals=max_signals,
+                max_proofs_per_signal=max_proofs_per_signal,
+                only_missing=only_missing,
+            )
+
+    res = await run_in_threadpool(_run_harvest)
+    return ProofHarvestResponse(**res)

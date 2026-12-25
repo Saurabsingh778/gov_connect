@@ -18,6 +18,7 @@ from services.connectors.wave4.state_ocds_connector import ingest_multistate_ten
 from services.connectors.wave5.money_flow_connector import ingest_money_flow
 from services.connectors.wave6.workforce_connector import ingest_public_workforce
 from services.scrapers.portals import run_live_scraper
+from services.scrapers.proof_harvester import harvest_proofs_from_db
 from services.doc_intel.pdf_extractor import extract_pdf_file
 from services.doc_intel.tender_parser import extract_tender_fields
 
@@ -107,10 +108,32 @@ def cmd_wave6(feed_file: str | None = None) -> None:
         print(f"[wave6:workforce] {stats}")
 
 
-def cmd_wave7(scraper: str = "all", max_items: int = 20) -> None:
+def cmd_wave7(scraper: str = "all", max_items: int = 20, harvest_proofs: bool = False) -> None:
     with SessionLocal() as session:
-        results = run_live_scraper(session, scraper_code=scraper, max_items=max_items)
+        results = run_live_scraper(
+            session,
+            scraper_code=scraper,
+            max_items=max_items,
+            harvest_proofs=harvest_proofs,
+        )
         print(f"[wave7:live_scrapers] {json.dumps(results, indent=2)}")
+
+
+def cmd_harvest_proofs(
+    scraper: str = "all",
+    max_signals: int = 30,
+    max_proofs_per_signal: int = 3,
+    only_missing: bool = True,
+) -> None:
+    with SessionLocal() as session:
+        stats = harvest_proofs_from_db(
+            session,
+            scraper_code=scraper,
+            max_signals=max_signals,
+            max_proofs_per_signal=max_proofs_per_signal,
+            only_missing=only_missing,
+        )
+        print(f"[harvest-proofs] {json.dumps(stats, indent=2)}")
 
 
 def cmd_sdk_list() -> None:
@@ -193,6 +216,13 @@ def main() -> None:
     p_w7 = sub.add_parser("wave7", help="Run Phase 9 Live Civic Scrapers (PIB, RBI, CAG, DoPT/PESB)")
     p_w7.add_argument("--scraper", type=str, default="all", help="Scraper code or all")
     p_w7.add_argument("--max-items", type=int, default=20, help="Max items per portal")
+    p_w7.add_argument("--harvest-proofs", action="store_true", help="Also download & archive official PDF/CSV/TXT proofs")
+
+    p_proof = sub.add_parser("harvest-proofs", help="Phase 10.4b: Discover, verify & archive official PDF/CSV/TXT proofs for scraped signals")
+    p_proof.add_argument("--scraper", type=str, default="all", help="Scraper code or all")
+    p_proof.add_argument("--max-signals", type=int, default=30, help="Max signals to scan")
+    p_proof.add_argument("--max-proofs-per-signal", type=int, default=3, help="Max proof attachments per signal")
+    p_proof.add_argument("--rescan-all", action="store_true", help="Rescan signals that already have verified proofs")
 
     sub.add_parser("sdk-list", help="List all registered Connector SDK plugins as JSON")
 
@@ -227,7 +257,14 @@ def main() -> None:
     elif args.command == "wave6":
         cmd_wave6(feed_file=args.feed_file)
     elif args.command == "wave7":
-        cmd_wave7(scraper=args.scraper, max_items=args.max_items)
+        cmd_wave7(scraper=args.scraper, max_items=args.max_items, harvest_proofs=args.harvest_proofs)
+    elif args.command == "harvest-proofs":
+        cmd_harvest_proofs(
+            scraper=args.scraper,
+            max_signals=args.max_signals,
+            max_proofs_per_signal=args.max_proofs_per_signal,
+            only_missing=not args.rescan_all,
+        )
     elif args.command == "sdk-list":
         cmd_sdk_list()
     elif args.command == "all":

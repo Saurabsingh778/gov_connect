@@ -9,6 +9,8 @@ import {
   Clock,
   Download,
   ExternalLink,
+  FileCheck2,
+  FileText,
   IndianRupee,
   Languages,
   Link2,
@@ -22,12 +24,13 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SignalDetailDrawer } from "@/components/SignalDetailDrawer";
+import { DocumentViewerModal } from "@/components/DocumentViewerModal";
 import { ProvenanceBadge, type DataProvenance } from "@/components/ProvenanceBadge";
 import { getApiAuthHeaders } from "@/components/apiAuth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
-type TabKey = "feed" | "audit_debt" | "telemetry";
+type TabKey = "feed" | "audit_debt" | "proofs" | "telemetry";
 type DisplayLangMode = "en" | "hi" | "original";
 
 interface ScraperCardStatus {
@@ -43,6 +46,8 @@ interface ScraperCardStatus {
   last_items_fetched: number;
   last_items_new: number;
   last_duration_ms: number;
+  proofs_verified_count?: number;
+  proof_coverage_pct?: number;
 }
 
 interface ScrapersStatusData {
@@ -51,6 +56,7 @@ interface ScrapersStatusData {
   audit_red_flags_count: number;
   sovereign_debt_signals_count: number;
   total_runs: number;
+  verified_proofs_count?: number;
   scrapers: ScraperCardStatus[];
 }
 
@@ -77,7 +83,29 @@ interface ScrapedSignalItem {
   raw_metadata_json: Record<string, unknown>;
   scraped_at: string;
   entity_links_count: number;
+  proof_documents_count?: number;
+  has_verified_proof?: boolean;
+  primary_proof_raw_doc_id?: string | null;
   data_provenance?: DataProvenance;
+}
+
+interface ProofVaultItem {
+  proof_id: string;
+  signal_id: string;
+  raw_doc_id: string | null;
+  scraper_code: string;
+  document_url: string;
+  document_title: string | null;
+  file_type: string;
+  verification_status: string;
+  sha256_hash: string | null;
+  byte_size: number | null;
+  page_count: number | null;
+  row_count: number | null;
+  extracted_text_preview: string | null;
+  signal_title: string | null;
+  download_url: string | null;
+  discovered_at: string;
 }
 
 interface ScraperRunItem {
@@ -165,6 +193,10 @@ export default function ScrapersMissionControlPage() {
   const [signals, setSignals] = useState<ScrapedSignalItem[]>([]);
   const [signalsTotal, setSignalsTotal] = useState(0);
   const [runs, setRuns] = useState<ScraperRunItem[]>([]);
+  const [proofs, setProofs] = useState<ProofVaultItem[]>([]);
+  const [proofFileTypeFilter, setProofFileTypeFilter] = useState("ALL");
+  const [harvestingProofs, setHarvestingProofs] = useState(false);
+  const [viewerDoc, setViewerDoc] = useState<{ docId: string; title: string } | null>(null);
 
   // Slide-over Entity Graph & Side-by-Side Translation Drawer
   const [activeSignalId, setActiveSignalId] = useState<string | null>(null);
@@ -202,10 +234,16 @@ export default function ScrapersMissionControlPage() {
       }
       if (q.trim()) sigParams.set("q", q.trim());
 
-      const [stRes, sigRes, runRes] = await Promise.all([
+      const proofParams = new URLSearchParams({ page_size: "60" });
+      if (scraperFilter !== "ALL") proofParams.set("scraper_code", scraperFilter);
+      if (proofFileTypeFilter !== "ALL") proofParams.set("file_type", proofFileTypeFilter);
+      if (q.trim()) proofParams.set("q", q.trim());
+
+      const [stRes, sigRes, runRes, proofRes] = await Promise.all([
         fetch(`${API_BASE}/scrapers/status`),
         fetch(`${API_BASE}/scrapers/signals?${sigParams.toString()}`),
         fetch(`${API_BASE}/scrapers/runs?limit=50`),
+        fetch(`${API_BASE}/scrapers/proofs?${proofParams.toString()}`),
       ]);
       if (!stRes.ok) throw new Error(`Status HTTP ${stRes.status}`);
       if (!sigRes.ok) throw new Error(`Signals HTTP ${sigRes.status}`);
@@ -213,17 +251,19 @@ export default function ScrapersMissionControlPage() {
       const stJson: ScrapersStatusData = await stRes.json();
       const sigJson = await sigRes.json();
       const runJson: ScraperRunItem[] = runRes.ok ? await runRes.json() : [];
+      const proofJson = proofRes.ok ? await proofRes.json() : { items: [] };
 
       setStatusData(stJson);
       setSignals(sigJson.items || []);
       setSignalsTotal(sigJson.total || 0);
       setRuns(runJson);
+      setProofs(proofJson.items || []);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load scraper mission control");
     } finally {
       setLoading(false);
     }
-  }, [scraperFilter, severityFilter, q, tab]);
+  }, [scraperFilter, severityFilter, proofFileTypeFilter, q, tab]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -231,6 +271,34 @@ export default function ScrapersMissionControlPage() {
     }, 150);
     return () => clearTimeout(timer);
   }, [loadAll]);
+
+  const handleHarvestProofs = async (code: string) => {
+    setHarvestingProofs(true);
+    setRunToast(null);
+    setError(null);
+    try {
+      const res = await fetch(
+        `${API_BASE}/scrapers/proofs/harvest?scraper_code=${encodeURIComponent(code)}&max_signals=30`,
+        {
+          method: "POST",
+          headers: getApiAuthHeaders(),
+        }
+      );
+      if (!res.ok) {
+        const hint = res.status === 401 || res.status === 403 ? " — set a write:scrapers API key on the Developer API page" : "";
+        throw new Error(`Proof harvest failed (HTTP ${res.status}${hint})`);
+      }
+      const data = await res.json();
+      setRunToast(
+        `Proof Vault updated (${data.scraper_code}): scanned ${data.signals_scanned} signals, verified & archived ${data.proofs_verified} official proofs (${Math.round((data.bytes_archived || 0) / 1024)} KB).`
+      );
+      await loadAll();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to harvest official proof documents");
+    } finally {
+      setHarvestingProofs(false);
+    }
+  };
 
   const handleRunScraper = async (code: string) => {
     setRunningCode(code);
@@ -374,6 +442,15 @@ export default function ScrapersMissionControlPage() {
           </button>
           <button
             type="button"
+            disabled={harvestingProofs}
+            onClick={() => void handleHarvestProofs(scraperFilter !== "ALL" ? scraperFilter : "all")}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-colors"
+          >
+            <FileCheck2 className={`h-3.5 w-3.5 ${harvestingProofs ? "animate-pulse" : ""}`} />
+            {harvestingProofs ? "Gathering Proofs..." : `Gather Official Proofs (${statusData?.verified_proofs_count ?? 0})`}
+          </button>
+          <button
+            type="button"
             disabled={runningCode !== null}
             onClick={() => void handleRunScraper("all")}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 shadow-sm transition-colors"
@@ -470,6 +547,7 @@ export default function ScrapersMissionControlPage() {
                 label: `CAG Red-Flags & RBI Debt (${(statusData?.audit_red_flags_count ?? 0) + (statusData?.sovereign_debt_signals_count ?? 0)})`,
                 icon: AlertTriangle,
               },
+              { key: "proofs", label: `Proof Vault (${statusData?.verified_proofs_count ?? proofs.length})`, icon: FileCheck2 },
               { key: "telemetry", label: `Run Telemetry (${runs.length})`, icon: Activity },
             ] as const
           ).map((item) => {
@@ -796,10 +874,121 @@ export default function ScrapersMissionControlPage() {
         </div>
       )}
 
+      {/* TAB 3: OFFICIAL PROOF VAULT (PDF / CSV / TXT / XLSX) */}
+      {tab === "proofs" && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {(["ALL", "PDF", "CSV", "TXT", "XLSX", "DOCX"] as const).map((ft) => (
+                <button
+                  key={ft}
+                  type="button"
+                  onClick={() => setProofFileTypeFilter(ft)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    proofFileTypeFilter === ft
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  {ft === "ALL" ? "All Formats" : ft}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={harvestingProofs}
+              onClick={() => void handleHarvestProofs(scraperFilter !== "ALL" ? scraperFilter : "all")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${harvestingProofs ? "animate-spin" : ""}`} />
+              {harvestingProofs ? "Scanning Official Portals..." : "Scan & Archive Missing Proofs"}
+            </button>
+          </div>
+
+          {proofs.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+              No archived proof documents match your filter yet. Click <strong>Scan &amp; Archive Missing Proofs</strong> to gather PDF/CSV/TXT evidence from official portal pages.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {proofs.map((p) => (
+                <div key={p.proof_id} className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white">
+                          {p.file_type}
+                        </span>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                          {p.verification_status.replace(/_/g, " ")}
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-500">{p.scraper_code}</span>
+                        {p.byte_size != null && (
+                          <span className="text-[10px] font-mono text-slate-400">
+                            {Math.max(1, Math.round(p.byte_size / 1024))} KB
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 mt-1 line-clamp-2">
+                        {p.document_title || p.document_url}
+                      </h3>
+                      {p.signal_title && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveSignalId(p.signal_id)}
+                          className="text-[11px] text-indigo-600 hover:underline mt-0.5 text-left line-clamp-1"
+                        >
+                          Signal: {p.signal_title}
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {p.raw_doc_id && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setViewerDoc({
+                              docId: p.raw_doc_id as string,
+                              title: p.document_title || `${p.file_type} Official Proof`,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white hover:bg-indigo-700"
+                        >
+                          <FileText className="h-3 w-3" />
+                          Inspect
+                        </button>
+                      )}
+                      <a
+                        href={p.document_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  </div>
+                  {p.extracted_text_preview && (
+                    <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border border-slate-100 line-clamp-3 font-mono">
+                      {p.extracted_text_preview}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Signal Detail & Entity Graph Slide-over Drawer */}
       <SignalDetailDrawer
         signalId={activeSignalId}
         onClose={() => setActiveSignalId(null)}
+      />
+      <DocumentViewerModal
+        docId={viewerDoc?.docId ?? null}
+        title={viewerDoc?.title}
+        onClose={() => setViewerDoc(null)}
       />
     </div>
   );

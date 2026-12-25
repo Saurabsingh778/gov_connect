@@ -789,3 +789,46 @@ class SovereignYieldAuction(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class ProofDocument(Base):
+    """Phase 10.4b verified official proof document (PDF, CSV, TXT, XLSX, DOCX, XML) harvested from scraped portals."""
+
+    __tablename__ = "proof_documents"
+
+    proof_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    signal_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("scraped_signals.signal_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    raw_doc_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("raw_documents.doc_id"), nullable=True, index=True
+    )
+    scraper_code: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    document_url: Mapped[str] = mapped_column(Text, nullable=False)
+    document_url_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    document_title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    file_type: Mapped[str] = mapped_column(String(16), nullable=False, default="PDF", index=True)
+    mime_type: Mapped[str] = mapped_column(String(120), nullable=False, default="application/pdf")
+    discovery_method: Mapped[str] = mapped_column(String(32), nullable=False, default="HTML_ANCHOR")
+    verification_status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="DISCOVERED_ONLY", index=True
+    )
+    sha256_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    byte_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    row_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    extracted_text_preview: Mapped[str | None] = mapped_column(Text, nullable=True)
+    extracted_amount_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    pii_redactions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    s3_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    discovered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
+    )
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("signal_id", "document_url_hash", name="uq_proof_documents_signal_url_hash"),
+    )

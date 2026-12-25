@@ -1186,6 +1186,8 @@ def run_live_scraper(
     max_items: int = 20,
     *,
     allow_sample: bool | None = None,
+    harvest_proofs: bool = False,
+    max_proofs_per_signal: int = 3,
 ) -> list[dict[str, Any]]:
     """Run one or all registered live civic scrapers and persist results + entity_links.
 
@@ -1218,6 +1220,8 @@ def run_live_scraper(
             items=items,
             duration_ms=elapsed_ms,
             error_message=err,
+            harvest_proofs=harvest_proofs,
+            max_proofs_per_signal=max_proofs_per_signal,
         )
         results.append(res)
     return results

@@ -87,4 +87,4 @@ yarn-error.log*
 
 # ---- OS files ----
 .DS_Store
-Thumbs.db
+Thumbs.dbdata/raw/*_proofs/

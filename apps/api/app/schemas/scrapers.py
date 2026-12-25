@@ -36,6 +36,9 @@ class ScrapedSignalOut(BaseModel):
     scraped_at: datetime
     data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
     entity_links_count: int = 0
+    proof_documents_count: int = 0
+    has_verified_proof: bool = False
+    primary_proof_raw_doc_id: uuid.UUID | None = None
 
 
 class LinkedFiscalFlowOut(BaseModel):
@@ -98,11 +101,43 @@ class ResolvedEntityLinkOut(BaseModel):
     target_label: str | None = None
 
 
+class ProofDocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    proof_id: uuid.UUID
+    signal_id: uuid.UUID
+    raw_doc_id: uuid.UUID | None = None
+    scraper_code: str
+    document_url: str
+    document_title: str | None = None
+    file_type: str
+    mime_type: str
+    discovery_method: str
+    verification_status: str
+    sha256_hash: str | None = None
+    byte_size: int | None = None
+    page_count: int | None = None
+    row_count: int | None = None
+    extracted_text_preview: str | None = None
+    extracted_amount_inr: Decimal | None = None
+    pii_redactions: int = 0
+    http_status: int | None = None
+    s3_key: str | None = None
+    error_message: str | None = None
+    metadata_json: dict[str, Any] = {}
+    discovered_at: datetime
+    fetched_at: datetime | None = None
+    preview_url: str | None = None
+    download_url: str | None = None
+    signal_title: str | None = None
+
+
 class ScrapedSignalDetailOut(ScrapedSignalOut):
     entity_links: list[ResolvedEntityLinkOut] = []
     fiscal_flows: list[LinkedFiscalFlowOut] = []
     workforce: LinkedWorkforceSummaryOut | None = None
     related_tenders: list[LinkedTenderOut] = []
+    proof_documents: list[ProofDocumentOut] = []
 
 
 class ScraperRunOut(BaseModel):
@@ -136,6 +171,8 @@ class ScraperCardStatus(BaseModel):
     last_items_fetched: int = 0
     last_items_new: int = 0
     last_duration_ms: int = 0
+    proofs_verified_count: int = 0
+    proof_coverage_pct: float = 0.0
 
 
 class ScrapersStatusResponse(BaseModel):
@@ -144,6 +181,7 @@ class ScrapersStatusResponse(BaseModel):
     audit_red_flags_count: int
     sovereign_debt_signals_count: int
     total_runs: int
+    verified_proofs_count: int = 0
     scrapers: list[ScraperCardStatus]
 
 
@@ -177,3 +215,43 @@ class BatchTranslateResponse(BaseModel):
     signals_processed: int
     signals_translated_live: int
     signals_glossary_fallback: int
+
+
+class ScraperProofCoverageOut(BaseModel):
+    scraper_code: str
+    display_name: str
+    total_signals: int
+    signals_with_proof: int
+    verified_proofs: int
+    proof_coverage_pct: float
+    file_types: dict[str, int] = {}
+
+
+class ProofVaultSummaryResponse(BaseModel):
+    total_signals: int
+    signals_with_verified_proof: int
+    overall_coverage_pct: float
+    total_proofs: int
+    verified_proofs: int
+    discovered_only_proofs: int
+    failed_proofs: int
+    total_bytes_archived: int
+    total_pii_redactions: int
+    by_file_type: dict[str, int] = {}
+    scrapers: list[ScraperProofCoverageOut] = []
+
+
+class ProofHarvestResponse(BaseModel):
+    scraper_code: str
+    signal_id: str | None = None
+    signals_scanned: int
+    signals_with_proofs: int
+    candidates_discovered: int
+    proofs_verified: int
+    proofs_discovered_only: int
+    proofs_failed: int
+    entity_links_created: int
+    bytes_archived: int
+    pii_redactions: int
+    by_file_type: dict[str, int] = {}
+    proofs_indexed: int = 0

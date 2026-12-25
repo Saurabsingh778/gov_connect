@@ -260,7 +260,14 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
+        is_inline_doc = request.url.path.startswith("/api/v1/documents/") and request.url.path.endswith("/raw")
+        if is_inline_doc:
+            from app.core.config import settings
+
+            ancestors = " ".join(["'self'", *settings.cors_origins])
+            response.headers["Content-Security-Policy"] = f"frame-ancestors {ancestors}"
+        else:
+            response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
 
         logger.info(

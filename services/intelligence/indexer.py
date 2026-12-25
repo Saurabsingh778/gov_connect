@@ -18,6 +18,7 @@ from app.db.models import (
         DistrictWork,
         EnvironmentalClearance,
         LandGazetteNotice,
+    ProofDocument,
     SovereignYieldAuction,
     Department,
     FiscalFlow,
@@ -161,6 +162,58 @@ def index_scraped_signals(session: Session, signals: list[ScrapedSignal]) -> int
     return indexed
 
 
+def index_proof_documents(session: Session, proofs: list[ProofDocument] | None = None) -> int:
+    """Index verified official proof documents (PDF/CSV/TXT/XLSX) into `search_chunks` for RAG Q&A citations."""
+    rows = (
+        proofs
+        if proofs is not None
+        else list(
+            session.execute(
+                select(ProofDocument).where(ProofDocument.verification_status == "VERIFIED_ARCHIVED")
+            )
+            .scalars()
+            .all()
+        )
+    )
+    indexed = 0
+    for p in rows:
+        if p.verification_status != "VERIFIED_ARCHIVED":
+            continue
+        title = f"[{p.file_type} PROOF] {p.document_title or p.scraper_code}"
+        content = " ".join(
+            part
+            for part in (
+                p.scraper_code,
+                p.file_type,
+                p.document_title or "",
+                f"Pages {p.page_count}" if p.page_count else "",
+                f"Rows {p.row_count}" if p.row_count else "",
+                f"INR {p.extracted_amount_inr}" if p.extracted_amount_inr is not None else "",
+                p.extracted_text_preview or "",
+            )
+            if part
+        )
+        _upsert_chunk(
+            session,
+            entity_type="PROOF_DOCUMENT",
+            entity_id=p.proof_id,
+            title=title[:280],
+            content=content[:3000],
+            metadata={
+                "scraper_code": p.scraper_code,
+                "signal_id": str(p.signal_id),
+                "raw_doc_id": str(p.raw_doc_id) if p.raw_doc_id else None,
+                "file_type": p.file_type,
+                "sha256_hash": p.sha256_hash,
+                "document_url": p.document_url,
+                "value_inr": str(p.extracted_amount_inr) if p.extracted_amount_inr is not None else None,
+                "data_provenance": "OFFICIAL",
+            },
+        )
+        indexed += 1
+    return indexed
+
+
 def index_all_search_chunks(session: Session) -> dict[str, int]:
     """Idempotently index all live tenders, projects, and official directory records into `search_chunks`."""
     dept_by_id = {
@@ -183,6 +236,7 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
         "clearances_indexed": 0,
         "land_gazettes_indexed": 0,
         "sovereign_yields_indexed": 0,
+        "proof_documents_indexed": 0,
     }
 
     for t in session.execute(select(Tender)).scalars().all():
@@ -553,6 +607,8 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
             },
         )
         counts["sovereign_yields_indexed"] += 1
+
+    counts["proof_documents_indexed"] = index_proof_documents(session)
 
     session.commit()
     return counts
