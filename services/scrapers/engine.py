@@ -573,6 +573,7 @@ def persist_scraped_batch(
     if mode != "LIVE_FAILED" and persisted_signals and scraper_code in (
         "cppp_award_of_contract",
         "debarment_watchlists",
+        "rbi_sdl_gsec_yields",
     ):
         try:
             from services.scrapers.contractors import crosswire_contractors_from_signals
@@ -600,6 +601,24 @@ def persist_scraped_batch(
                 )
             if cw_signals:
                 crosswire_stats = crosswire_districts_clearances_from_signals(session, cw_signals, raw_doc.doc_id)
+                links_created += int(crosswire_stats.get("entity_links_created", 0))
+        except Exception:
+            crosswire_stats = {}
+
+    # Phase 10.4 Cross-Wiring: upsert SovereignYieldAuction, PublicDebtInstrument & entity_links
+    if mode != "LIVE_FAILED" and scraper_code == "rbi_sdl_gsec_yields":
+        try:
+            from services.scrapers.rbi_yields import crosswire_rbi_yields_from_signals
+
+            cw_signals = persisted_signals
+            if not cw_signals:
+                cw_signals = list(
+                    session.execute(
+                        select(ScrapedSignal).where(ScrapedSignal.scraper_code == scraper_code).limit(100)
+                    ).scalars().all()
+                )
+            if cw_signals:
+                crosswire_stats = crosswire_rbi_yields_from_signals(session, cw_signals, raw_doc.doc_id)
                 links_created += int(crosswire_stats.get("entity_links_created", 0))
         except Exception:
             crosswire_stats = {}

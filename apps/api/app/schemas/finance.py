@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from decimal import Decimal
 from typing import Literal
 
@@ -282,3 +283,59 @@ class CgaMonthlyActualsResponse(BaseModel):
     items: list[CgaMonthlyActualItem] = Field(default_factory=list)
 
 MoneyFlowOverviewResponse.model_rebuild()
+
+
+# ── Phase 10.4: Live RBI Weekly SDL & G-Sec Borrowing Yields ──
+
+
+class SovereignYieldAuctionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    auction_id: uuid.UUID
+    auction_ref_no: str
+    instrument_category: str
+    security_name: str
+    state: str | None = None
+    fiscal_year: str
+    auction_date: date | None = None
+    maturity_year: int | None = None
+    tenor_years: int | None = None
+    is_reissue: bool = False
+    notified_amount_inr: Decimal | None = None
+    accepted_amount_inr: Decimal | None = None
+    cut_off_yield_pct: float | None = None
+    weighted_avg_yield_pct: float | None = None
+    cut_off_price_inr: float | None = None
+    benchmark_gsec_10y_yield_pct: float | None = None
+    spread_over_gsec_bps: float | None = None
+    bid_cover_ratio: float | None = None
+    source_url: str | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
+
+
+class StateYieldSummaryItem(BaseModel):
+    state: str
+    latest_auction_date: date | None = None
+    auction_count: int = 0
+    total_accepted_inr: Decimal = Decimal("0")
+    latest_cut_off_yield_pct: float | None = None
+    avg_cut_off_yield_pct: float | None = None
+    latest_spread_bps: float | None = None
+    avg_spread_bps: float | None = None
+    avg_tenor_years: float | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
+
+
+class BorrowingYieldsResponse(BaseModel):
+    fiscal_year: str | None = None
+    benchmark_10y_gsec_yield_pct: float | None = None
+    latest_auction_date: date | None = None
+    total_auctions: int = 0
+    total_sdl_accepted_inr: Decimal = Decimal("0")
+    total_gsec_accepted_inr: Decimal = Decimal("0")
+    avg_sdl_yield_pct: float | None = None
+    avg_sdl_spread_bps: float | None = None
+    source_url: str = "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
+    state_rankings: list[StateYieldSummaryItem] = Field(default_factory=list)
+    recent_auctions: list[SovereignYieldAuctionOut] = Field(default_factory=list)

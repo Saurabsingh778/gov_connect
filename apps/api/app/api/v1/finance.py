@@ -11,21 +11,25 @@ from sqlalchemy import distinct, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.developer import serialize_records_to_csv
+from app.core.config import settings
 from app.db.models import (
     DisbursementTranche,
     FiscalFlow,
     PublicDebtInstrument,
+    SovereignYieldAuction,
     StateFiscalTransfer,
 )
 from app.db.session import get_db
 from services.connectors.provenance import (
     PROVENANCE_ESTIMATE,
     PROVENANCE_OFFICIAL,
+    PROVENANCE_SAMPLE,
     classify_fiscal_collection_provenance,
     classify_fiscal_flow_provenance,
 )
 from app.schemas.finance import (
     CgaMonthlyActualItem,
+    BorrowingYieldsResponse,
     CgaMonthlyActualsResponse,
     DisbursementTrancheOut,
     DrilldownNodeOut,
@@ -43,7 +47,9 @@ from app.schemas.finance import (
     PublicDebtInstrumentOut,
     QuarterlyTimelinePoint,
     StateTransferComparisonOut,
+    SovereignYieldAuctionOut,
     StateTransfersResponse,
+    StateYieldSummaryItem,
 )
 from services.connectors.wave5.money_flow_connector import (
     CRORE,
@@ -808,3 +814,189 @@ async def get_cga_monthly_actuals(
             for r in latest_rows
         ],
     )
+
+
+@finance_router.get("/finance/borrowing-yields", response_model=BorrowingYieldsResponse, tags=["finance"])
+async def get_borrowing_yields(
+    fy: str | None = Query(default=None, description="Optional fiscal year filter (e.g. FY2026-27)"),
+    fiscal_year: str | None = Query(default=None),
+    state: str | None = Query(default=None, description="Optional Indian state filter"),
+    instrument_category: str | None = Query(default=None, description="Filter: SDL, GSEC, TBILL"),
+    limit: int = Query(default=60, ge=1, le=250),
+    db: AsyncSession = Depends(get_db),
+) -> BorrowingYieldsResponse:
+    """Return Phase 10.4 RBI weekly SDL & G-Sec borrowing yields, 10Y G-Sec benchmark, and state spread rankings."""
+    selected_fy = normalize_fy(fy or fiscal_year, default="") if (fy or fiscal_year) else None
+    stmt = select(SovereignYieldAuction).order_by(
+        SovereignYieldAuction.auction_date.desc().nullslast(),
+        SovereignYieldAuction.created_at.desc(),
+    )
+    if selected_fy:
+        stmt = stmt.where(SovereignYieldAuction.fiscal_year == selected_fy)
+    if state:
+        stmt = stmt.where(SovereignYieldAuction.state.ilike(f"%{state.strip()}%"))
+    if instrument_category:
+        stmt = stmt.where(SovereignYieldAuction.instrument_category == instrument_category.strip().upper())
+    if not settings.samples_allowed:
+        stmt = stmt.where(SovereignYieldAuction.data_provenance != PROVENANCE_SAMPLE)
+
+    rows = (await db.execute(stmt.limit(limit * 4))).scalars().all()
+    if not rows:
+        return BorrowingYieldsResponse(
+            fiscal_year=selected_fy,
+            data_provenance=PROVENANCE_ESTIMATE,
+            state_rankings=[],
+            recent_auctions=[],
+        )
+
+    sdl_rows = [r for r in rows if r.instrument_category == "SDL"]
+    gsec_rows = [r for r in rows if r.instrument_category == "GSEC"]
+
+    # Benchmark 10Y G-Sec yield from latest GSEC or embedded benchmark field
+    benchmark: float | None = None
+    for r in gsec_rows:
+        if r.cut_off_yield_pct is not None and (r.tenor_years is None or 7 <= r.tenor_years <= 13):
+            benchmark = r.cut_off_yield_pct
+            break
+    if benchmark is None:
+        for r in rows:
+            if r.benchmark_gsec_10y_yield_pct is not None:
+                benchmark = r.benchmark_gsec_10y_yield_pct
+                break
+
+    latest_date = next((r.auction_date for r in rows if r.auction_date is not None), None)
+    total_sdl_acc = sum((r.accepted_amount_inr or Decimal("0") for r in sdl_rows), Decimal("0"))
+    total_gsec_acc = sum((r.accepted_amount_inr or Decimal("0") for r in gsec_rows), Decimal("0"))
+
+    sdl_yields = [r.cut_off_yield_pct for r in sdl_rows if r.cut_off_yield_pct is not None]
+    sdl_spreads = [r.spread_over_gsec_bps for r in sdl_rows if r.spread_over_gsec_bps is not None]
+    avg_sdl_yield = round(sum(sdl_yields) / len(sdl_yields), 4) if sdl_yields else None
+    avg_sdl_spread = round(sum(sdl_spreads) / len(sdl_spreads), 1) if sdl_spreads else None
+
+    # Build state-by-state SDL yield & spread rankings
+    by_state: dict[str, list[SovereignYieldAuction]] = {}
+    for r in sdl_rows:
+        if r.state:
+            by_state.setdefault(r.state, []).append(r)
+
+    state_rankings: list[StateYieldSummaryItem] = []
+    for st_name, st_rows in by_state.items():
+        st_yields = [r.cut_off_yield_pct for r in st_rows if r.cut_off_yield_pct is not None]
+        st_spreads = [r.spread_over_gsec_bps for r in st_rows if r.spread_over_gsec_bps is not None]
+        st_tenors = [r.tenor_years for r in st_rows if r.tenor_years is not None]
+        st_prov = (
+            PROVENANCE_OFFICIAL
+            if any(r.data_provenance == PROVENANCE_OFFICIAL for r in st_rows)
+            else st_rows[0].data_provenance
+        )
+        state_rankings.append(
+            StateYieldSummaryItem(
+                state=st_name,
+                latest_auction_date=next((r.auction_date for r in st_rows if r.auction_date is not None), None),
+                auction_count=len(st_rows),
+                total_accepted_inr=sum((r.accepted_amount_inr or Decimal("0") for r in st_rows), Decimal("0")),
+                latest_cut_off_yield_pct=st_yields[0] if st_yields else None,
+                avg_cut_off_yield_pct=round(sum(st_yields) / len(st_yields), 4) if st_yields else None,
+                latest_spread_bps=st_spreads[0] if st_spreads else None,
+                avg_spread_bps=round(sum(st_spreads) / len(st_spreads), 1) if st_spreads else None,
+                avg_tenor_years=round(sum(st_tenors) / len(st_tenors), 1) if st_tenors else None,
+                data_provenance=st_prov,
+            )
+        )
+    state_rankings.sort(
+        key=lambda x: (x.latest_spread_bps if x.latest_spread_bps is not None else -9999.0, float(x.total_accepted_inr)),
+        reverse=True,
+    )
+
+    overall_prov = (
+        PROVENANCE_OFFICIAL
+        if any(r.data_provenance == PROVENANCE_OFFICIAL for r in rows)
+        else rows[0].data_provenance
+    )
+    return BorrowingYieldsResponse(
+        fiscal_year=selected_fy or rows[0].fiscal_year,
+        benchmark_10y_gsec_yield_pct=benchmark,
+        latest_auction_date=latest_date,
+        total_auctions=len(rows),
+        total_sdl_accepted_inr=total_sdl_acc,
+        total_gsec_accepted_inr=total_gsec_acc,
+        avg_sdl_yield_pct=avg_sdl_yield,
+        avg_sdl_spread_bps=avg_sdl_spread,
+        data_provenance=overall_prov,
+        state_rankings=state_rankings,
+        recent_auctions=[SovereignYieldAuctionOut.model_validate(r) for r in rows[:limit]],
+    )
+
+
+@finance_router.get("/exports/borrowing-yields", tags=["exports"])
+async def export_borrowing_yields(
+    format: Literal["json", "csv"] = Query(default="csv"),
+    fy: str | None = Query(default=None),
+    state: str | None = Query(default=None),
+    instrument_category: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Export Phase 10.4 RBI weekly SDL & G-Sec borrowing yield auctions in CSV or JSON."""
+    selected_fy = normalize_fy(fy, default="") if fy else None
+    stmt = select(SovereignYieldAuction).order_by(
+        SovereignYieldAuction.auction_date.desc().nullslast(),
+        SovereignYieldAuction.state.asc().nullslast(),
+    )
+    if selected_fy:
+        stmt = stmt.where(SovereignYieldAuction.fiscal_year == selected_fy)
+    if state:
+        stmt = stmt.where(SovereignYieldAuction.state.ilike(f"%{state.strip()}%"))
+    if instrument_category:
+        stmt = stmt.where(SovereignYieldAuction.instrument_category == instrument_category.strip().upper())
+    if not settings.samples_allowed:
+        stmt = stmt.where(SovereignYieldAuction.data_provenance != PROVENANCE_SAMPLE)
+
+    rows = (await db.execute(stmt)).scalars().all()
+    records = [
+        {
+            "auction_ref_no": r.auction_ref_no,
+            "instrument_category": r.instrument_category,
+            "security_name": r.security_name,
+            "state": r.state or "",
+            "fiscal_year": r.fiscal_year,
+            "auction_date": r.auction_date.isoformat() if r.auction_date else "",
+            "maturity_year": r.maturity_year or "",
+            "tenor_years": r.tenor_years or "",
+            "notified_amount_inr": str(r.notified_amount_inr) if r.notified_amount_inr is not None else "",
+            "accepted_amount_inr": str(r.accepted_amount_inr) if r.accepted_amount_inr is not None else "",
+            "cut_off_yield_pct": r.cut_off_yield_pct if r.cut_off_yield_pct is not None else "",
+            "weighted_avg_yield_pct": r.weighted_avg_yield_pct if r.weighted_avg_yield_pct is not None else "",
+            "benchmark_gsec_10y_yield_pct": r.benchmark_gsec_10y_yield_pct if r.benchmark_gsec_10y_yield_pct is not None else "",
+            "spread_over_gsec_bps": r.spread_over_gsec_bps if r.spread_over_gsec_bps is not None else "",
+            "bid_cover_ratio": r.bid_cover_ratio if r.bid_cover_ratio is not None else "",
+            "data_provenance": r.data_provenance,
+            "source_url": r.source_url or "",
+        }
+        for r in rows
+    ]
+    if format == "csv":
+        fields = [
+            "auction_ref_no",
+            "instrument_category",
+            "security_name",
+            "state",
+            "fiscal_year",
+            "auction_date",
+            "maturity_year",
+            "tenor_years",
+            "notified_amount_inr",
+            "accepted_amount_inr",
+            "cut_off_yield_pct",
+            "weighted_avg_yield_pct",
+            "benchmark_gsec_10y_yield_pct",
+            "spread_over_gsec_bps",
+            "bid_cover_ratio",
+            "data_provenance",
+            "source_url",
+        ]
+        return Response(
+            content=serialize_records_to_csv(records, fields),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="govconnect_rbi_sdl_gsec_yields.csv"'},
+        )
+    return JSONResponse(content={"count": len(records), "items": records})

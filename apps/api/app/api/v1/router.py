@@ -24,6 +24,7 @@ from app.db.models import (
     DistrictWork,
     EnvironmentalClearance,
     LandGazetteNotice,
+    SovereignYieldAuction,
     DisbursementTranche,
     StateFiscalTransfer,
     FiscalFlow,
@@ -63,6 +64,8 @@ from app.schemas.api import (
     ProjectDetailOut,
     ProjectOut,
     SourceHealthOut,
+    StateBorrowingAuctionItemOut,
+    StateBorrowingYieldSummaryOut,
     StateDevolutionHistoryPoint,
     StateDevolutionSummaryOut,
     StateIntelligenceResponse,
@@ -74,6 +77,7 @@ from app.schemas.api import (
     TenderOut,
 )
 from services.connectors.provenance import (
+    PROVENANCE_OFFICIAL,
     PROVENANCE_SAMPLE,
     classify_signal_provenance,
     classify_tender_provenance,
@@ -748,6 +752,59 @@ async def get_state_intelligence(
         for s, prov in filtered_sigs[:10]
     ]
 
+    # 6. Phase 10.4 Live RBI Weekly SDL Borrowing Yields for this state
+    y_stmt = (
+        select(SovereignYieldAuction)
+        .where(
+            SovereignYieldAuction.instrument_category == "SDL",
+            SovereignYieldAuction.state.ilike(clean_state),
+        )
+        .order_by(
+            SovereignYieldAuction.auction_date.desc().nullslast(),
+            SovereignYieldAuction.created_at.desc(),
+        )
+        .limit(12)
+    )
+    if not settings.samples_allowed:
+        y_stmt = y_stmt.where(SovereignYieldAuction.data_provenance != PROVENANCE_SAMPLE)
+    y_rows = (await db.execute(y_stmt)).scalars().all()
+    borrowing_yields_out: StateBorrowingYieldSummaryOut | None = None
+    if y_rows:
+        y_yields = [r.cut_off_yield_pct for r in y_rows if r.cut_off_yield_pct is not None]
+        y_spreads = [r.spread_over_gsec_bps for r in y_rows if r.spread_over_gsec_bps is not None]
+        y_bench = next((r.benchmark_gsec_10y_yield_pct for r in y_rows if r.benchmark_gsec_10y_yield_pct is not None), None)
+        y_prov = (
+            PROVENANCE_OFFICIAL
+            if any(r.data_provenance == PROVENANCE_OFFICIAL for r in y_rows)
+            else y_rows[0].data_provenance
+        )
+        borrowing_yields_out = StateBorrowingYieldSummaryOut(
+            auction_count=len(y_rows),
+            total_sdl_raised_inr=sum((r.accepted_amount_inr or Decimal("0") for r in y_rows), Decimal("0")),
+            latest_cut_off_yield_pct=y_yields[0] if y_yields else None,
+            avg_cut_off_yield_pct=round(sum(y_yields) / len(y_yields), 4) if y_yields else None,
+            benchmark_10y_gsec_yield_pct=y_bench,
+            latest_spread_bps=y_spreads[0] if y_spreads else None,
+            avg_spread_bps=round(sum(y_spreads) / len(y_spreads), 1) if y_spreads else None,
+            latest_auction_date=next((r.auction_date for r in y_rows if r.auction_date is not None), None),
+            data_provenance=y_prov,
+            recent_auctions=[
+                StateBorrowingAuctionItemOut(
+                    auction_ref_no=r.auction_ref_no,
+                    security_name=r.security_name,
+                    auction_date=r.auction_date,
+                    tenor_years=r.tenor_years,
+                    accepted_amount_inr=r.accepted_amount_inr,
+                    cut_off_yield_pct=r.cut_off_yield_pct,
+                    spread_over_gsec_bps=r.spread_over_gsec_bps,
+                    bid_cover_ratio=r.bid_cover_ratio,
+                    source_url=r.source_url,
+                    data_provenance=r.data_provenance,
+                )
+                for r in y_rows[:6]
+            ],
+        )
+
     canonical_state = fc_rows[0].state if fc_rows else clean_state
     return StateIntelligenceResponse(
         state=canonical_state,
@@ -763,6 +820,7 @@ async def get_state_intelligence(
         signals_count=sig_count,
         signals=signals_out,
         workforce_provenance=classify_workforce_collection_provenance(wf_rows),
+        borrowing_yields=borrowing_yields_out,
     )
 
 
@@ -861,6 +919,7 @@ async def get_system_sources(db: AsyncSession = Depends(get_db)) -> SystemSource
         ("district_works", DistrictWork),
         ("environmental_clearances", EnvironmentalClearance),
         ("land_gazette_notices", LandGazetteNotice),
+        ("sovereign_yield_auctions", SovereignYieldAuction),
     ):
         cnt = (await db.execute(select(func.count()).select_from(model))).scalar_one()
         table_counts[name] = int(cnt or 0)

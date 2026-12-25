@@ -104,6 +104,32 @@ interface StateSignalItem {
   data_provenance?: DataProvenance;
 }
 
+interface StateBorrowingAuctionItem {
+  auction_ref_no: string;
+  security_name: string;
+  auction_date: string | null;
+  tenor_years: number | null;
+  accepted_amount_inr: string | null;
+  cut_off_yield_pct: number | null;
+  spread_over_gsec_bps: number | null;
+  bid_cover_ratio: number | null;
+  source_url: string | null;
+  data_provenance?: DataProvenance;
+}
+
+interface StateBorrowingYieldSummary {
+  auction_count: number;
+  total_sdl_raised_inr: string;
+  latest_cut_off_yield_pct: number | null;
+  avg_cut_off_yield_pct: number | null;
+  benchmark_10y_gsec_yield_pct: number | null;
+  latest_spread_bps: number | null;
+  avg_spread_bps: number | null;
+  latest_auction_date: string | null;
+  data_provenance?: DataProvenance;
+  recent_auctions: StateBorrowingAuctionItem[];
+}
+
 export interface StateIntelligenceData {
   state: string;
   fiscal_year: string;
@@ -119,6 +145,7 @@ export interface StateIntelligenceData {
   signals: StateSignalItem[];
   devolution_provenance?: DataProvenance;
   workforce_provenance?: DataProvenance;
+  borrowing_yields?: StateBorrowingYieldSummary | null;
 }
 
 interface StateIntelligenceViewProps {
@@ -597,6 +624,99 @@ export function StateIntelligenceView({
           </div>
         )}
       </section>
+
+      {/* Phase 10.4 · Live RBI Weekly SDL Borrowing Cost & Spread */}
+      {data.borrowing_yields && data.borrowing_yields.auction_count > 0 && (
+        <section className="bg-white rounded-xl border border-indigo-200 shadow-sm overflow-hidden">
+          <div className="px-4 py-3 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-indigo-700" />
+              <h3 className="text-xs font-bold uppercase tracking-wide text-slate-900">
+                Phase 10.4 · RBI Weekly SDL Borrowing Yields ({data.borrowing_yields.auction_count} auctions)
+              </h3>
+              <ProvenanceBadge provenance={data.borrowing_yields.data_provenance || "OFFICIAL"} />
+            </div>
+            <Link
+              href="/money-flow"
+              className="text-[11px] font-semibold text-indigo-700 hover:underline inline-flex items-center gap-1"
+            >
+              All State Yields
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+          <div className="p-4 space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
+                <p className="text-[10px] font-semibold uppercase text-slate-500">Latest Cut-Off Yield</p>
+                <p className="text-base font-bold font-mono text-slate-900 mt-0.5">
+                  {data.borrowing_yields.latest_cut_off_yield_pct != null
+                    ? `${data.borrowing_yields.latest_cut_off_yield_pct.toFixed(2)}%`
+                    : "—"}
+                </p>
+              </div>
+              <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
+                <p className="text-[10px] font-semibold uppercase text-slate-500">Spread vs 10Y G-Sec</p>
+                <p className="text-base font-bold font-mono text-amber-700 mt-0.5">
+                  {data.borrowing_yields.latest_spread_bps != null
+                    ? `${data.borrowing_yields.latest_spread_bps >= 0 ? "+" : ""}${data.borrowing_yields.latest_spread_bps.toFixed(1)} bps`
+                    : "—"}
+                </p>
+              </div>
+              <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
+                <p className="text-[10px] font-semibold uppercase text-slate-500">10Y G-Sec Benchmark</p>
+                <p className="text-base font-bold font-mono text-indigo-700 mt-0.5">
+                  {data.borrowing_yields.benchmark_10y_gsec_yield_pct != null
+                    ? `${data.borrowing_yields.benchmark_10y_gsec_yield_pct.toFixed(2)}%`
+                    : "—"}
+                </p>
+              </div>
+              <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5">
+                <p className="text-[10px] font-semibold uppercase text-slate-500">SDL Raised</p>
+                <p className="text-base font-bold font-mono text-emerald-700 mt-0.5">
+                  {fmtInr(data.borrowing_yields.total_sdl_raised_inr)}
+                </p>
+              </div>
+            </div>
+            <div className="divide-y divide-slate-100 rounded-lg border border-slate-100">
+              {data.borrowing_yields.recent_auctions.map((auc) => (
+                <div key={auc.auction_ref_no} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{auc.security_name}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {auc.auction_date || "Recent"}
+                      {auc.tenor_years ? ` · ${auc.tenor_years}Y tenor` : ""}
+                      {auc.bid_cover_ratio != null ? ` · Bid-cover ${auc.bid_cover_ratio.toFixed(2)}x` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="text-right">
+                      <p className="font-mono font-bold text-slate-900">
+                        {auc.cut_off_yield_pct != null ? `${auc.cut_off_yield_pct.toFixed(2)}%` : "—"}
+                      </p>
+                      <p className="text-[10px] font-mono text-amber-700">
+                        {auc.spread_over_gsec_bps != null
+                          ? `${auc.spread_over_gsec_bps >= 0 ? "+" : ""}${auc.spread_over_gsec_bps.toFixed(0)} bps`
+                          : fmtInr(auc.accepted_amount_inr)}
+                      </p>
+                    </div>
+                    {auc.source_url && (
+                      <a
+                        href={auc.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1 rounded border border-slate-200 text-slate-500 hover:text-indigo-700"
+                        title="Official RBI auction result"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <StateDistrictDrilldown stateName={stateName} />
     </div>

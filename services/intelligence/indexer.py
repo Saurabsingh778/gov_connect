@@ -18,6 +18,7 @@ from app.db.models import (
         DistrictWork,
         EnvironmentalClearance,
         LandGazetteNotice,
+    SovereignYieldAuction,
     Department,
     FiscalFlow,
     OfficialDirectory,
@@ -181,6 +182,7 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
         "district_works_indexed": 0,
         "clearances_indexed": 0,
         "land_gazettes_indexed": 0,
+        "sovereign_yields_indexed": 0,
     }
 
     for t in session.execute(select(Tender)).scalars().all():
@@ -523,6 +525,34 @@ def index_all_search_chunks(session: Session) -> dict[str, int]:
             },
         )
         counts["land_gazettes_indexed"] += 1
+
+    for a in session.execute(select(SovereignYieldAuction)).scalars().all():
+        yield_lbl = f"{a.cut_off_yield_pct:.2f}%" if a.cut_off_yield_pct is not None else "N/A"
+        spread_lbl = f"+{a.spread_over_gsec_bps:.0f} bps" if a.spread_over_gsec_bps is not None else ""
+        title = f"RBI {a.instrument_category} Auction ({a.state or 'Union'}): {a.security_name} @ {yield_lbl}"
+        content = (
+            f"{a.auction_ref_no} {a.instrument_category} {a.security_name} {a.state or 'India'} "
+            f"{a.fiscal_year} {a.auction_date or ''} Tenor {a.tenor_years or ''}Y "
+            f"Cut-off Yield {yield_lbl} Spread {spread_lbl} Bid-Cover {a.bid_cover_ratio or ''}x"
+        )
+        _upsert_chunk(
+            session,
+            entity_type="SOVEREIGN_YIELD",
+            entity_id=a.auction_id,
+            title=title,
+            content=content,
+            metadata={
+                "ref_no": a.auction_ref_no,
+                "instrument_category": a.instrument_category,
+                "state": a.state or "India",
+                "fiscal_year": a.fiscal_year,
+                "cut_off_yield_pct": a.cut_off_yield_pct,
+                "spread_over_gsec_bps": a.spread_over_gsec_bps,
+                "value_inr": str(a.accepted_amount_inr) if a.accepted_amount_inr is not None else None,
+                "data_provenance": a.data_provenance,
+            },
+        )
+        counts["sovereign_yields_indexed"] += 1
 
     session.commit()
     return counts

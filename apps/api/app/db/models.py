@@ -755,3 +755,37 @@ class LandGazetteNotice(Base):
     data_provenance: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFICIAL", index=True)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class SovereignYieldAuction(Base):
+    """Phase 10.4 RBI Weekly State Development Loan (SDL / SGS) & G-Sec Borrowing Yield Auctions."""
+
+    __tablename__ = "sovereign_yield_auctions"
+
+    auction_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    auction_ref_no: Mapped[str] = mapped_column(String(160), unique=True, nullable=False, index=True)
+    instrument_category: Mapped[str] = mapped_column(String(24), nullable=False, index=True)  # SDL, GSEC, TBILL
+    security_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    state: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    fiscal_year: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    auction_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    maturity_year: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    tenor_years: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    is_reissue: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    notified_amount_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    accepted_amount_inr: Mapped[Decimal | None] = mapped_column(Numeric(20, 2), nullable=True)
+    cut_off_yield_pct: Mapped[float | None] = mapped_column(Float, nullable=True, index=True)
+    weighted_avg_yield_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cut_off_price_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    benchmark_gsec_10y_yield_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    spread_over_gsec_bps: Mapped[float | None] = mapped_column(Float, nullable=True, index=True)
+    bid_cover_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    portal_source: Mapped[str] = mapped_column(String(80), nullable=False, default="rbi_sdl_gsec_yields", index=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_doc_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("raw_documents.doc_id"), nullable=True)
+    data_provenance: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFICIAL", index=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )

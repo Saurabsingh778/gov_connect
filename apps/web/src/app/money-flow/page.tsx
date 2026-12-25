@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useEffect, useMemo, useState } from "react";
 import { ProvenanceBadge, type DataProvenance } from "@/components/ProvenanceBadge";
 
@@ -225,6 +226,57 @@ interface TrancheItem {
   beneficiary_or_scope: string | null;
 }
 
+interface SovereignYieldAuctionItem {
+  auction_id: string;
+  auction_ref_no: string;
+  instrument_category: string;
+  security_name: string;
+  state: string | null;
+  fiscal_year: string;
+  auction_date: string | null;
+  maturity_year: number | null;
+  tenor_years: number | null;
+  is_reissue: boolean;
+  notified_amount_inr: string | null;
+  accepted_amount_inr: string | null;
+  cut_off_yield_pct: number | null;
+  weighted_avg_yield_pct: number | null;
+  cut_off_price_inr: number | null;
+  benchmark_gsec_10y_yield_pct: number | null;
+  spread_over_gsec_bps: number | null;
+  bid_cover_ratio: number | null;
+  source_url: string | null;
+  data_provenance?: DataProvenance;
+}
+
+interface StateYieldSummaryItem {
+  state: string;
+  latest_auction_date: string | null;
+  auction_count: number;
+  total_accepted_inr: string;
+  latest_cut_off_yield_pct: number | null;
+  avg_cut_off_yield_pct: number | null;
+  latest_spread_bps: number | null;
+  avg_spread_bps: number | null;
+  avg_tenor_years: number | null;
+  data_provenance?: DataProvenance;
+}
+
+interface BorrowingYieldsData {
+  fiscal_year: string | null;
+  benchmark_10y_gsec_yield_pct: number | null;
+  latest_auction_date: string | null;
+  total_auctions: number;
+  total_sdl_accepted_inr: string;
+  total_gsec_accepted_inr: string;
+  avg_sdl_yield_pct: number | null;
+  avg_sdl_spread_bps: number | null;
+  source_url: string;
+  data_provenance?: DataProvenance;
+  state_rankings: StateYieldSummaryItem[];
+  recent_auctions: SovereignYieldAuctionItem[];
+}
+
 const CRORE = 1e7;
 const LAKH_CRORE = 1e12;
 
@@ -255,7 +307,7 @@ function acctBadge(acct: string | null): string {
   return "bg-slate-100 text-slate-700 border-slate-200";
 }
 
-type ActiveTab = "drilldown" | "history" | "compare" | "states";
+type ActiveTab = "drilldown" | "history" | "compare" | "states" | "yields";
 
 export default function MoneyFlowPage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("drilldown");
@@ -271,6 +323,8 @@ export default function MoneyFlowPage() {
   const [tranches, setTranches] = useState<TrancheItem[]>([]);
   const [history, setHistory] = useState<HistoryData | null>(null);
   const [statesData, setStatesData] = useState<StateTransfersData | null>(null);
+  const [yieldsData, setYieldsData] = useState<BorrowingYieldsData | null>(null);
+  const [yieldCategoryFilter, setYieldCategoryFilter] = useState<"ALL" | "SDL" | "GSEC">("ALL");
 
   // Drilldown interactive state
   const [expandedCodes, setExpandedCodes] = useState<Record<string, boolean>>({
@@ -307,20 +361,22 @@ export default function MoneyFlowPage() {
       setLoading(true);
       setError(null);
       try {
-        const [ovRes, drRes, tlRes, lnRes, mtRes] = await Promise.all([
+        const [ovRes, drRes, tlRes, lnRes, mtRes, yldRes] = await Promise.all([
           fetch(`${API_BASE}/finance/overview?fy=${encodeURIComponent(fy)}`),
           fetch(`${API_BASE}/finance/drilldown?fy=${encodeURIComponent(fy)}`),
           fetch(`${API_BASE}/finance/timeline?fy=${encodeURIComponent(fy)}`),
           fetch(`${API_BASE}/finance/loans?fy=${encodeURIComponent(fy)}`),
           fetch(`${API_BASE}/finance/methods?fy=${encodeURIComponent(fy)}`),
+          fetch(`${API_BASE}/finance/borrowing-yields`),
         ]);
         if (!ovRes.ok) throw new Error(`Overview API failed (${ovRes.status})`);
-        const [ovJson, drJson, tlJson, lnJson, mtJson] = await Promise.all([
+        const [ovJson, drJson, tlJson, lnJson, mtJson, yldJson] = await Promise.all([
           ovRes.json(),
           drRes.ok ? drRes.json() : null,
           tlRes.ok ? tlRes.json() : { points: [] },
           lnRes.ok ? lnRes.json() : [],
           mtRes.ok ? mtRes.json() : { tranches: [] },
+          yldRes.ok ? yldRes.json() : null,
         ]);
         if (!cancelled) {
           setOverview(ovJson);
@@ -328,6 +384,7 @@ export default function MoneyFlowPage() {
           setTimeline(tlJson.points || []);
           setLoans(lnJson || []);
           setTranches(mtJson.tranches || []);
+          setYieldsData(yldJson);
         }
       } catch (e: unknown) {
         if (!cancelled) {
@@ -506,6 +563,7 @@ export default function MoneyFlowPage() {
             { id: "history", label: "2. 10-Year Trends (FY17–FY27)" },
             { id: "compare", label: "3. Compare Any Two Years" },
             { id: "states", label: "4. 28 States (14th→16th FC) & Debt" },
+            { id: "yields", label: "5. RBI Borrowing Yields (SDL & G-Sec)" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1525,6 +1583,303 @@ export default function MoneyFlowPage() {
                   </table>
                 </div>
               </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: Phase 10.4 Live RBI Weekly SDL & G-Sec Borrowing Yields */}
+        {activeTab === "yields" && (
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/80 via-white to-amber-50/60 p-5 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-bold text-slate-900">
+                      Live RBI Weekly SDL &amp; G-Sec Borrowing Yields
+                    </h2>
+                    <ProvenanceBadge provenance={yieldsData?.data_provenance || "ESTIMATE"} size="sm" />
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600">
+                    State Development Loan (SGS/SDL) cut-off yields &amp; basis-point spreads over the 10-Year Union G-Sec benchmark from official Reserve Bank of India weekly auction press releases.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`${API_BASE}/exports/borrowing-yields?format=csv`}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Export Yields CSV
+                  </a>
+                  <a
+                    href={yieldsData?.source_url || "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                  >
+                    RBI Press Releases ↗
+                  </a>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    10Y G-Sec Benchmark
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-bold text-indigo-700">
+                    {yieldsData?.benchmark_10y_gsec_yield_pct != null
+                      ? `${yieldsData.benchmark_10y_gsec_yield_pct.toFixed(2)}%`
+                      : "—"}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500">
+                    {yieldsData?.latest_auction_date ? `Latest: ${yieldsData.latest_auction_date}` : "Awaiting live auction"}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Avg State SDL Cut-Off
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-bold text-slate-900">
+                    {yieldsData?.avg_sdl_yield_pct != null ? `${yieldsData.avg_sdl_yield_pct.toFixed(2)}%` : "—"}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500">
+                    Across {yieldsData?.state_rankings.length || 0} borrowing states
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Avg SDL Spread vs 10Y
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-bold text-amber-700">
+                    {yieldsData?.avg_sdl_spread_bps != null
+                      ? `${yieldsData.avg_sdl_spread_bps >= 0 ? "+" : ""}${yieldsData.avg_sdl_spread_bps.toFixed(1)} bps`
+                      : "—"}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500">
+                    100 bps = 1.00% risk premium
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Live SDL Volume Raised
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-bold text-emerald-700">
+                    {yieldsData ? fmtCr(yieldsData.total_sdl_accepted_inr) : "—"}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-500">
+                    {yieldsData?.total_auctions || 0} tracked auction tranches
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {!yieldsData || yieldsData.total_auctions === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+                No RBI SDL/G-Sec auction yields ingested yet. Run{" "}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">make phase10-4</code> or trigger{" "}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">rbi_sdl_gsec_yields</code> on{" "}
+                <Link href="/scrapers" className="font-semibold text-indigo-600 hover:underline">
+                  /scrapers
+                </Link>
+                .
+              </div>
+            ) : (
+              <>
+                {/* State-by-State SDL Borrowing Cost Leaderboard */}
+                {yieldsData.state_rankings.length > 0 && (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">
+                          State-by-State SDL Borrowing Cost &amp; Spread over 10Y G-Sec
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Ranked by highest market spread (bps). Click any state to open its unified State Intelligence view.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                            <th className="py-2 pr-3">State</th>
+                            <th className="py-2 pr-3 text-right">Latest Cut-Off</th>
+                            <th className="py-2 pr-3 text-right">Spread vs 10Y G-Sec</th>
+                            <th className="py-2 pr-3">Spread Bar</th>
+                            <th className="py-2 pr-3 text-right">Avg Tenor</th>
+                            <th className="py-2 pr-3 text-right">SDL Raised</th>
+                            <th className="py-2 text-right">Tranches</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {yieldsData.state_rankings.map((st) => {
+                            const spread = st.latest_spread_bps ?? 0;
+                            const barWidth = Math.min(100, Math.max(6, Math.abs(spread) / 1.6));
+                            return (
+                              <tr key={st.state} className="hover:bg-slate-50">
+                                <td className="py-2.5 pr-3">
+                                  <Link
+                                    href={`/states/${encodeURIComponent(st.state)}`}
+                                    className="font-semibold text-indigo-700 hover:underline"
+                                  >
+                                    {st.state}
+                                  </Link>
+                                </td>
+                                <td className="py-2.5 pr-3 text-right font-mono font-bold text-slate-900">
+                                  {st.latest_cut_off_yield_pct != null ? `${st.latest_cut_off_yield_pct.toFixed(2)}%` : "—"}
+                                </td>
+                                <td className="py-2.5 pr-3 text-right font-mono">
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                      spread >= 100
+                                        ? "bg-rose-100 text-rose-800"
+                                        : spread >= 60
+                                        ? "bg-amber-100 text-amber-800"
+                                        : "bg-emerald-100 text-emerald-800"
+                                    }`}
+                                  >
+                                    {st.latest_spread_bps != null
+                                      ? `${spread >= 0 ? "+" : ""}${spread.toFixed(1)} bps`
+                                      : "—"}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 pr-3 w-36">
+                                  <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full ${
+                                        spread >= 100
+                                          ? "bg-rose-500"
+                                          : spread >= 60
+                                          ? "bg-amber-500"
+                                          : "bg-emerald-500"
+                                      }`}
+                                      style={{ width: `${barWidth}%` }}
+                                    />
+                                  </div>
+                                </td>
+                                <td className="py-2.5 pr-3 text-right font-mono text-slate-600">
+                                  {st.avg_tenor_years != null ? `${st.avg_tenor_years.toFixed(1)}Y` : "—"}
+                                </td>
+                                <td className="py-2.5 pr-3 text-right font-mono font-semibold text-slate-900">
+                                  {fmtCr(st.total_accepted_inr)}
+                                </td>
+                                <td className="py-2.5 text-right font-mono text-slate-600">{st.auction_count}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Recent Weekly RBI Auction Tranches */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-bold text-slate-900">
+                      Recent RBI Weekly Auction Tranches
+                    </h3>
+                    <div className="flex items-center gap-1.5">
+                      {(["ALL", "SDL", "GSEC"] as const).map((cat) => (
+                        <button
+                          key={cat}
+                          onClick={() => setYieldCategoryFilter(cat)}
+                          className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                            yieldCategoryFilter === cat
+                              ? "bg-indigo-600 text-white"
+                              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          }`}
+                        >
+                          {cat === "ALL" ? "All Auctions" : cat === "SDL" ? "State SDLs" : "Union G-Secs"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                          <th className="py-2 pr-3">Date</th>
+                          <th className="py-2 pr-3">Security</th>
+                          <th className="py-2 pr-3">Issuer / State</th>
+                          <th className="py-2 pr-3 text-right">Tenor</th>
+                          <th className="py-2 pr-3 text-right">Cut-Off Yield</th>
+                          <th className="py-2 pr-3 text-right">Spread (bps)</th>
+                          <th className="py-2 pr-3 text-right">Accepted</th>
+                          <th className="py-2 pr-3 text-right">Bid-Cover</th>
+                          <th className="py-2 text-right">Source</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {yieldsData.recent_auctions
+                          .filter((a) => yieldCategoryFilter === "ALL" || a.instrument_category === yieldCategoryFilter)
+                          .map((a) => (
+                            <tr key={a.auction_id} className="hover:bg-slate-50">
+                              <td className="py-2 pr-3 font-mono text-[11px] text-slate-600">
+                                {a.auction_date || a.fiscal_year}
+                              </td>
+                              <td className="py-2 pr-3">
+                                <div className="font-semibold text-slate-900">{a.security_name}</div>
+                                <div className="flex items-center gap-1.5 mt-0.5">
+                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                                    {a.instrument_category}
+                                  </span>
+                                  {a.is_reissue && (
+                                    <span className="text-[10px] text-slate-500">Re-issue</span>
+                                  )}
+                                  <ProvenanceBadge provenance={a.data_provenance || "OFFICIAL"} size="sm" />
+                                </div>
+                              </td>
+                              <td className="py-2 pr-3 text-slate-700">
+                                {a.state ? (
+                                  <Link
+                                    href={`/states/${encodeURIComponent(a.state)}`}
+                                    className="font-semibold text-indigo-700 hover:underline"
+                                  >
+                                    {a.state}
+                                  </Link>
+                                ) : (
+                                  <span className="font-medium text-slate-600">Union of India</span>
+                                )}
+                              </td>
+                              <td className="py-2 pr-3 text-right font-mono text-slate-600">
+                                {a.tenor_years != null ? `${a.tenor_years}Y` : a.maturity_year || "—"}
+                              </td>
+                              <td className="py-2 pr-3 text-right font-mono font-bold text-slate-900">
+                                {a.cut_off_yield_pct != null ? `${a.cut_off_yield_pct.toFixed(2)}%` : "—"}
+                              </td>
+                              <td className="py-2 pr-3 text-right font-mono">
+                                {a.spread_over_gsec_bps != null
+                                  ? `${a.spread_over_gsec_bps >= 0 ? "+" : ""}${a.spread_over_gsec_bps.toFixed(1)}`
+                                  : "—"}
+                              </td>
+                              <td className="py-2 pr-3 text-right font-mono font-semibold text-slate-900">
+                                {a.accepted_amount_inr ? fmtCr(a.accepted_amount_inr) : "—"}
+                              </td>
+                              <td className="py-2 pr-3 text-right font-mono text-slate-600">
+                                {a.bid_cover_ratio != null ? `${a.bid_cover_ratio.toFixed(2)}x` : "—"}
+                              </td>
+                              <td className="py-2 text-right">
+                                {a.source_url ? (
+                                  <a
+                                    href={a.source_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-semibold text-indigo-600 hover:underline"
+                                  >
+                                    RBI ↗
+                                  </a>
+                                ) : (
+                                  "—"
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
             )}
           </div>
         )}

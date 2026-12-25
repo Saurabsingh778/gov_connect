@@ -229,6 +229,32 @@ class StateLiveSignalOut(BaseModel):
     data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
 
 
+class StateBorrowingAuctionItemOut(BaseModel):
+    auction_ref_no: str
+    security_name: str
+    auction_date: date | None = None
+    tenor_years: int | None = None
+    accepted_amount_inr: Decimal | None = None
+    cut_off_yield_pct: float | None = None
+    spread_over_gsec_bps: float | None = None
+    bid_cover_ratio: float | None = None
+    source_url: str | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
+
+
+class StateBorrowingYieldSummaryOut(BaseModel):
+    auction_count: int = 0
+    total_sdl_raised_inr: Decimal = Decimal("0")
+    latest_cut_off_yield_pct: float | None = None
+    avg_cut_off_yield_pct: float | None = None
+    benchmark_10y_gsec_yield_pct: float | None = None
+    latest_spread_bps: float | None = None
+    avg_spread_bps: float | None = None
+    latest_auction_date: date | None = None
+    data_provenance: Literal["OFFICIAL", "ESTIMATE", "SAMPLE"] = "OFFICIAL"
+    recent_auctions: list[StateBorrowingAuctionItemOut] = []
+
+
 class StateIntelligenceResponse(BaseModel):
     state: str
     fiscal_year: str
@@ -242,3 +268,4 @@ class StateIntelligenceResponse(BaseModel):
     projects: list[ProjectOut] = []
     signals_count: int = 0
     signals: list[StateLiveSignalOut] = []
+    borrowing_yields: StateBorrowingYieldSummaryOut | None = None

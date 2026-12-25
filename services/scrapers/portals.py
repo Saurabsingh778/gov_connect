@@ -33,6 +33,7 @@ from services.scrapers.districts_clearances import (
     scrape_parivesh_clearances_live,
 )
 from services.scrapers.parliament_qa import scrape_parliament_qa_live
+from services.scrapers.rbi_yields import scrape_rbi_sdl_gsec_yields_live
 
 
 @dataclass(frozen=True)
@@ -1167,6 +1168,14 @@ SCRAPER_REGISTRY: dict[str, ScraperSpec] = {
         signal_type="LAND_GAZETTE",
         description="Phase 10.3 live scraper for NH Act Section 3A/3D/3G and RFCTLARR land acquisition gazette notices cross-wired into Clearance -> Land -> Tender -> Capex pipelines.",
         runner=scrape_nhai_land_gazettes_live,
+    ),
+    "rbi_sdl_gsec_yields": ScraperSpec(
+        scraper_code="rbi_sdl_gsec_yields",
+        display_name="RBI Weekly SDL & G-Sec Borrowing Yields (rbi.org.in)",
+        portal_url="https://www.rbi.org.in/scripts/FS_PressRelease.aspx?fn=2757",
+        signal_type="SOVEREIGN_YIELD_AUCTION",
+        description="Phase 10.4 live scraper for RBI weekly State Government Securities (SDL/SGS) and Central G-Sec auction cut-off yields, 10Y G-Sec spreads (bps), and bid-cover ratios wired into /money-flow & /states/[state].",
+        runner=scrape_rbi_sdl_gsec_yields_live,
     ),
 }
 

@@ -1,4 +1,4 @@
-# GovConnect — India Public-Data Intelligence Platform (v2.4 · Phase 10.3)
+# GovConnect — India Public-Data Intelligence Platform (v2.5 · Phase 10.4)
 
 An independent, interactive public-data intelligence platform that aggregates, normalizes, cross-links, translates, and tracks Indian government tenders, contractor awards & debarments, public investment projects, district-level works, environmental & land clearances, Union Budget & live CGA monthly actuals, DPDP-compliant public workforce strength, Parliamentary Q&A PDF disclosures, and live multi-portal civic signals.
 
@@ -41,7 +41,7 @@ An independent, interactive public-data intelligence platform that aggregates, n
 ```text
 gov_connect/
 ├── apps/
-│   ├── api/                 # FastAPI async backend, auth/rate-limit middleware, SQLAlchemy 2.0 models, Alembic migrations (0001–0010)
+│   ├── api/                 # FastAPI async backend, auth/rate-limit middleware, SQLAlchemy 2.0 models, Alembic migrations (0001–0011)
 │   └── web/                 # Next.js 15 (React 18, TypeScript, Tailwind CSS) — 16 routes + provenance badges & drawers
 ├── services/
 │   ├── connectors/          # Pluggable Connector SDK, centralized provenance guard, Waves 1–6
@@ -52,7 +52,7 @@ gov_connect/
 │   └── scheduler/           # Tiered background refresh worker (sample-disabled by default)
 ├── infra/                   # Docker init scripts, seed data, PostgreSQL backup script
 ├── docs/                    # DPDP policy, Connector SDK guide, Security/DR runbook, DB inventory
-├── tests/                   # 146 unit, middleware & golden-fixture tests (Phases 0–10.3)
+├── tests/                   # 152 unit, middleware & golden-fixture tests (Phases 0–10.4)
 ├── docker-compose.yml       # Local Postgres (PostGIS + pgvector), Redis, MinIO
 ├── docker-compose.prod.yml  # Full 5-service production stack (+ scheduler worker)
 ├── ruff.toml                # FastAPI/Python 3.11 lint config
@@ -74,7 +74,7 @@ gov_connect/
 3. **Seed & run ingestion waves + live scrapers + Phase 10.1–10.3 Official Cross-Wiring + Phase 5 search indexing**:
    ```bash
    make seed && make wave1 && make wave2 && make wave3 && make wave4 && make wave5 && make wave6 && make wave7
-   make phase10-1 && make phase10-2 && make phase10-3 && make phase2 && make phase5
+   make phase10-1 && make phase10-2 && make phase10-3 && make phase10-4 && make phase2 && make phase5
    ```
 4. **Start FastAPI backend & Next.js 15 frontend** (two terminals):
    ```bash
@@ -93,8 +93,8 @@ gov_connect/
 | **Phase 10.1** | Parliamentary Q&A PDFs (`sansad.in/ls`, `sansad.in/rs`) + Live CGA Monthly Accounts (`cga.nic.in`) | Flips `/money-flow` & `/workforce` to `OFFICIAL` actuals; feeds Phase 5 RAG Q&A | **Completed (Live Verified)** |
 | **Phase 10.2** | **Contractor Award & Debarment Graph** (`eprocure.gov.in` AOC, GeM `POST /defaulter/get_seller_data`) | `contractors`, `contract_awards`, `debarment_orders` + `/contractors` explorer linking Tender ↔ Contractor ↔ Debarment ↔ CAG Audit + Watchlist red-flag alerts | **Completed (Live Verified)** |
 | **Phase 10.3** | **District Drill-Down & Environmental/Land Clearances** (`egramswaraj.gov.in`, `environmentclearance.nic.in`, `egazette.gov.in` NHAI 3A/3D) | `district_works`, `environmental_clearances`, `land_gazette_notices` + `/clearances` & District Drill-Down on `/states/[state]` tracing Clearance → Land Gazette → Tender → Capex Project | **Completed (Live Verified)** |
-| **Phase 10.4** | **RBI Weekly SDL / G-Sec Borrowing Yields** (`rbi.org.in` weekly SDL auction results) | State-by-state borrowing yields & spread telemetry wired into `/money-flow` & `/states/[state]` | **Planned (Next)** |
-| **Phase 10.5** | **Regulatory & Tribunal Orders** (`cci.gov.in` bid-rigging orders, `greentribunal.gov.in` NGT stays, `cercind.gov.in` tariff rulings) | Cross-wires CCI cartel orders → Tenders/Contractors and NGT stay orders → Projects/Clearances | **Planned** |
+| **Phase 10.4** | **RBI Weekly SDL / G-Sec Borrowing Yields** (`rbi.org.in` weekly SDL & G-Sec auction results) | `sovereign_yield_auctions` + live `public_debt_instruments` upgrades, state spread leaderboard on `/money-flow` & `/states/[state]` | **Completed** |
+| **Phase 10.5** | **Regulatory & Tribunal Orders** (`cci.gov.in` bid-rigging orders, `greentribunal.gov.in` NGT stays, `cercind.gov.in` tariff rulings) | Cross-wires CCI cartel orders → Tenders/Contractors and NGT stay orders → Projects/Clearances | **Planned (Next)** |
 | **Phase 10.6** | **Full 14/14 Live Portal Parity & Production Ops** (`gazette_sc_notices` live feed, `docker-compose.prod.yml`, `TIER_1_HOURLY` worker, HMAC alert monitoring) | Full 14/14 `LIVE_HTTP`/`LIVE_RSS` parity and hardened production deployment | **Planned** |
 
 ## Production Security & Provenance Environment Variables

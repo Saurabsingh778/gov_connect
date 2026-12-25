@@ -1,10 +1,10 @@
 # GovConnect — Engineering Progress Tracker
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-24
 
 **Repository:** `https://github.com/Saurabsingh778/gov_connect.git`
 
-**Current Milestone:** Phase 10.3 (District Drill-Down, Environmental Clearances & NHAI Land Gazettes — 3/3 Portals `LIVE_HTTP` `200 OK` / `OFFICIAL`, `/clearances` & `/states/[state]` UI) Completed & Live Verified (146/146 pytest, 0 ruff errors, 16/16 Next.js routes)
+**Current Milestone:** Phase 10.4 (Live RBI Weekly SDL & G-Sec Borrowing Yields — `rbi_sdl_gsec_yields`, Migration `0011`, `/api/v1/finance/borrowing-yields`, `/money-flow` Tab 5 & `/states/[state]` Spread Telemetry) Implemented (152/152 pytest, 0 ruff errors)
 
 ## 1. Phase Roadmap Overview
 
@@ -27,8 +27,8 @@
 | **Phase 10.1** | Parliamentary Q&A PDF Scraper (`sansad.in/ls`, `sansad.in/rs`) + Live CGA Monthly Accounts (`cga.nic.in`), Dynamic `ESTIMATE → OFFICIAL` Upgrades, Phase 5 RAG Q&A Citations & UI Integration | **Completed (Live Verified)** | **104/104** pytest (`1.74s`), `make lint` (**0 errors**), `make web-build` clean; live `sansad_parliament_qa` (**9 workforce rows upgraded**) & `cga_monthly_accounts` (**28 CGA rows upserted, 28 annual flows upgraded**) |
 | **Phase 10.2** | Contractor Award & Debarment Graph (`eprocure.gov.in` AOC & GeM DataTables Debarment API) + `/contractors` Explorer | **Completed (Live Verified)** | Migration `0009_phase10_contractors`; `cppp_award_of_contract` & `debarment_watchlists` **`LIVE_HTTP` `200 OK` (`OFFICIAL`)** (`20` debarments, `74` entity links); **127/127** pytest, `next build` clean (15/15 routes) |
 | **Phase 10.3** | District Drill-Down (`egramswaraj.gov.in`) + MoEFCC Clearances (`environmentclearance.nic.in`) + NHAI 3A/3D Land Gazettes (`egazette.gov.in`) | **Completed (Live Verified)** | Migration `0010_phase10_3_districts`; **3/3 portals `LIVE_HTTP` `200 OK` (`OFFICIAL`)** (`district_works: 25`, `clearances: 24`, `land_gazettes: 1`, `signals: 282`); **146/146** pytest (`1.56s`), `ruff` **0 errors**, **16/16** Next.js routes |
-| **Phase 10.4** | Live RBI Weekly SDL & G-Sec Borrowing Yields (`rbi.org.in` weekly SDL auctions) | **Planned (Next)** | State borrowing yields & spread telemetry wired into `/money-flow` & `/states/[state]` |
-| **Phase 10.5** | Regulatory & Tribunal Orders (`cci.gov.in` bid-rigging orders, `greentribunal.gov.in` NGT stays, `cercind.gov.in` tariff rulings) | **Planned** | CCI cartel orders → Contractors/Tenders & NGT stays → Projects/Clearances |
+| **Phase 10.4** | Live RBI Weekly SDL & G-Sec Borrowing Yields (`rbi.org.in` weekly SDL & G-Sec auctions) | **Completed** | Migration `0011_phase10_4_rbi_yields`; `rbi_sdl_gsec_yields` (15th portal); `/api/v1/finance/borrowing-yields`, `/money-flow` Tab 5 & `/states/[state]` spread telemetry; **152/152** pytest, `ruff` **0 errors** |
+| **Phase 10.5** | Regulatory & Tribunal Orders (`cci.gov.in` bid-rigging orders, `greentribunal.gov.in` NGT stays, `cercind.gov.in` tariff rulings) | **Planned (Next)** | CCI cartel orders → Contractors/Tenders & NGT stays → Projects/Clearances |
 | **Phase 10.6** | Full 14/14 Live Portal Parity (`gazette_sc_notices` live feed) & Production Deployment Ops | **Planned** | `docker-compose.prod.yml` with `APP_ENV=production`, `ADMIN_API_KEY`, `TIER_1_HOURLY` scheduler & HMAC webhook monitoring |
 
 ## 2. Completed Work Breakdown
@@ -88,6 +88,11 @@
   * `parivesh_clearances`: live MoEFCC EC transfer disclosures (`https://environmentclearance.nic.in/report/transferofecvesting1.aspx`) with exact 9-column extraction (`LIVE_HTTP` `200 OK`, `OFFICIAL`, `20` items in `1,438 ms`).
   * `nhai_land_gazettes`: live `https://egazette.gov.in/` parser (`LIVE_HTTP` `200 OK`, `OFFICIAL`, `917 ms`) extracting highway codes (`NH-44`, `NE-4`, etc.), Section 3A/3D/RFCTLARR stage, villages, and hectares.
 * **Bottleneck Pipeline, Cross-Wiring & UI:** Added `compute_clearance_stall_status()`, `compute_bottleneck_pipeline()` (`Clearance → Land Gazette 3A/3D → Tender → Capex Project`), `crosswire_districts_clearances_from_signals()`, Phase 5 search indexing & RAG Q&A citations, Watchlist `district` & `stalled_clearances_only` filters, `/api/v1/districts/*`, `/api/v1/clearances/*`, `/clearances` explorer page, `StateDistrictDrilldown.tsx` embedded on `/states/[state]`, and `make phase10-3`.
+
+### Phase 10.4: Live RBI Weekly SDL & G-Sec Borrowing Yields
+* **Migration:** `0011_phase10_4_rbi_yields` — added `sovereign_yield_auctions` storing state-wise SDL/SGS and Central G-Sec cut-off yields, weighted average yields, 10Y G-Sec benchmark spreads (bps), notified/accepted volumes, and bid-cover ratios.
+* **Live Scraper & Cross-Wiring (`services/scrapers/rbi_yields.py`, 15th portal `rbi_sdl_gsec_yields`):** Discovers RBI weekly *State Government Securities - Full Auction Result* and *Government of India Dated Securities* press releases via `rbi.org.in` RSS/HTML, parses both transposed 4-column RBI auction tables and row-wise summary tables, normalizes RBI state names (`UTTARPRADESH` → `Uttar Pradesh`, `HIMACHAL PR` → `Himachal Pradesh`, etc.), computes 10Y G-Sec benchmark spreads (`spread_over_gsec_bps`), upserts `sovereign_yield_auctions` and live `OFFICIAL` `public_debt_instruments`, and links `SOVEREIGN_YIELD_AUCTION` to `GEO_REGION`, `PUBLIC_DEBT_INSTRUMENT`, and `STATE_FISCAL_TRANSFER`.
+* **API, Search, Watchlists & UI:** Added `GET /api/v1/finance/borrowing-yields`, `GET /api/v1/exports/borrowing-yields`, `borrowing_yields` on `GET /api/v1/geo/states/{state_name}/intelligence`, `SOVEREIGN_YIELD` search indexing in Phase 5, `min_spread_bps` watchlist alert filter, Tab 5 (**RBI Borrowing Yields**) on `/money-flow`, State SDL borrowing card on `/states/[state]`, and `make phase10-4`.
 
 ## 3. Verified Live Metrics (2026-12-23)
 

@@ -39,6 +39,8 @@ def _normalize_entity_type(raw: str | None) -> str:
         return "ENV_CLEARANCE"
     if val in ("LAND_GAZETTE", "LAND_GAZETTES", "NHAI_LAND"):
         return "LAND_GAZETTE"
+    if val in ("SOVEREIGN_YIELD", "SDL_YIELD", "BORROWING_YIELD", "RBI_YIELD"):
+        return "SOVEREIGN_YIELD"
     return val or "ALL"
 
 
@@ -64,6 +66,8 @@ def signal_to_watchlist_record(sig: Any) -> dict[str, Any]:
             "is_stalled": bool(meta.get("is_stalled")) or str(sig.get("severity_or_tag") or "").upper() == "CLEARANCE_STALLED",
             "contractor_name": meta.get("contractor_name") or sig.get("contractor_name"),
             "is_debarred": bool(meta.get("is_active")) if sig.get("signal_type") == "DEBARMENT_ORDER" else bool(sig.get("is_debarred")),
+            "spread_over_gsec_bps": meta.get("spread_over_gsec_bps") if meta.get("spread_over_gsec_bps") is not None else sig.get("spread_over_gsec_bps"),
+            "cut_off_yield_pct": meta.get("cut_off_yield_pct") if meta.get("cut_off_yield_pct") is not None else sig.get("cut_off_yield_pct"),
         }
 
     meta = dict(getattr(sig, "raw_metadata_json", None) or {})
@@ -85,6 +89,8 @@ def signal_to_watchlist_record(sig: Any) -> dict[str, Any]:
         "is_stalled": bool(meta.get("is_stalled")) or str(getattr(sig, "severity_or_tag", "") or "").upper() == "CLEARANCE_STALLED",
         "contractor_name": meta.get("contractor_name"),
         "is_debarred": bool(meta.get("is_active")) if getattr(sig, "signal_type", None) == "DEBARMENT_ORDER" else False,
+        "spread_over_gsec_bps": meta.get("spread_over_gsec_bps"),
+        "cut_off_yield_pct": meta.get("cut_off_yield_pct"),
     }
 
 
@@ -194,6 +200,18 @@ def match_record_to_filter(
         if not is_st:
             return False, ""
         reasons.append("ClearanceStalled")
+
+    min_spread = filter_query.get("min_spread_bps")
+    if min_spread is not None and str(min_spread).strip() != "":
+        try:
+            min_spread_f = float(min_spread)
+            rec_spread = record.get("spread_over_gsec_bps")
+            if rec_spread is None or float(rec_spread) < min_spread_f:
+                return False, ""
+            reasons.append(f"Spread>={min_spread_f:.0f}bps")
+        except (TypeError, ValueError):
+            return False, ""
+
 
     req_contractor = str(filter_query.get("contractor_name") or "").strip()
     if req_contractor:

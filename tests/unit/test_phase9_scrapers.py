@@ -110,6 +110,7 @@ class TestPhase9LiveScrapers(unittest.TestCase):
                 "district_works_portals",
                 "parivesh_clearances",
                 "nhai_land_gazettes",
+                "rbi_sdl_gsec_yields",
             },
         )
 
