@@ -161,32 +161,32 @@ export function LiveCivicPulse({ onSelectSignal }: LiveCivicPulseProps) {
   }
 
   return (
-    <section className="rounded-xl bg-white border border-indigo-200 shadow-sm overflow-hidden">
-      {/* Top Breaking Strip Header */}
-      <div className="px-5 py-3.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <section className="card-modern overflow-hidden">
+      {/* Header Strip */}
+      <div className="px-5 py-4 bg-gradient-to-r from-slate-50 via-indigo-50/40 to-white border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-300 text-[11px] font-bold uppercase tracking-wider">
-            <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 text-[11px] font-bold uppercase tracking-wider">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             Live Civic Pulse
           </span>
-          <span className="text-xs text-slate-700">
-            Real-time breaking signals from{" "}
-            <strong className="text-slate-900">PIB</strong>,{" "}
-            <strong className="text-slate-900">CAG</strong>,{" "}
-            <strong className="text-slate-900">PRS Bills</strong> &amp;{" "}
-            <strong className="text-slate-900">GeM/CPPP</strong>
-            {totalSignals > 0 ? ` (${totalSignals} live)` : ""}
+          <span className="text-xs text-slate-600">
+            Latest official signals across 15 government portals
+            {totalSignals > 0 ? (
+              <span className="ml-1.5 font-semibold text-slate-900">
+                ({totalSignals.toLocaleString("en-IN")} live)
+              </span>
+            ) : null}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
           {(
             [
-              { key: "ALL", label: "All Breaking", icon: Sparkles },
+              { key: "ALL", label: "All", icon: Sparkles },
               { key: "sansad_parliament_qa", label: "Parliament Q&A", icon: Scale },
               { key: "cga_monthly_accounts", label: "CGA Actuals", icon: IndianRupee },
               { key: "pib_press_releases", label: "PIB Cabinet", icon: Radar },
-              { key: "cag_audit_reports", label: "CAG Red-Flags", icon: AlertTriangle },
+              { key: "cag_audit_reports", label: "CAG Audits", icon: AlertTriangle },
               { key: "prs_parliament_bills", label: "PRS Bills", icon: Scale },
               { key: "cppp_gem_tenders", label: "GeM / CPPP", icon: ShoppingBag },
             ] as const
@@ -198,10 +198,10 @@ export function LiveCivicPulse({ onSelectSignal }: LiveCivicPulseProps) {
                 key={pill.key}
                 type="button"
                 onClick={() => setActiveFilter(pill.key)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
                   active
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "bg-white text-slate-700 border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200"
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-indigo-700"
                 }`}
               >
                 <Icon className="h-3 w-3" />
@@ -212,31 +212,31 @@ export function LiveCivicPulse({ onSelectSignal }: LiveCivicPulseProps) {
 
           <Link
             href="/scrapers"
-            className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 hover:bg-indigo-100/70 transition-colors"
+            className="ml-1 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors whitespace-nowrap shrink-0"
           >
-            Mission Control
+            All Signals
             <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
       </div>
 
-      {/* Breaking Signal Cards */}
-      <div className="p-4">
+      {/* Signal Cards */}
+      <div className="p-4 sm:p-5">
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-28 rounded-xl bg-slate-100 border border-slate-200 animate-pulse p-3.5"
+                className="h-32 rounded-2xl bg-slate-100/80 border border-slate-200/70 animate-pulse p-4"
               />
             ))}
           </div>
         ) : visibleSignals.length === 0 ? (
-          <p className="text-xs text-slate-500 py-4 text-center">
-            No signals yet for this portal filter. Click Mission Control to run live scrapers.
+          <p className="text-xs text-slate-500 py-6 text-center">
+            No signals yet for this filter. Open Live Signals &amp; Proofs to refresh portals.
           </p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
             {visibleSignals.map((sig) => {
               const shownTitle =
                 locale === "hi"
@@ -248,9 +248,9 @@ export function LiveCivicPulse({ onSelectSignal }: LiveCivicPulseProps) {
                   key={sig.signal_id}
                   type="button"
                   onClick={() => onSelectSignal(sig.signal_id)}
-                  className="text-left rounded-xl bg-slate-50 hover:bg-indigo-50/50 border border-slate-200 hover:border-indigo-300 p-3.5 transition-all flex flex-col justify-between gap-2.5 group"
+                  className="text-left rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-500/5 p-4 transition-all duration-200 flex flex-col justify-between gap-3 group"
                 >
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1 flex-wrap">
                         <span
@@ -263,23 +263,23 @@ export function LiveCivicPulse({ onSelectSignal }: LiveCivicPulseProps) {
                         <ProvenanceBadge provenance={sig.data_provenance} />
                       </div>
                       {amt && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                           <IndianRupee className="h-2.5 w-2.5" />
                           {amt.replace("₹", "")}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-semibold text-slate-900 leading-snug line-clamp-2 group-hover:text-indigo-700 transition-colors">
+                    <p className="text-[13px] font-semibold text-slate-900 leading-snug line-clamp-2 group-hover:text-indigo-700 transition-colors">
                       {shownTitle}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600 pt-2 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 pt-2.5 border-t border-slate-200/70">
                     <span className="truncate font-medium">
                       {sig.ministry_or_agency || sig.scraper_code}
                     </span>
                     {sig.state && (
-                      <span className="inline-flex items-center gap-0.5 text-sky-700 font-medium shrink-0">
+                      <span className="inline-flex items-center gap-0.5 text-sky-700 font-semibold shrink-0">
                         <MapPin className="h-2.5 w-2.5" />
                         {sig.state}
                       </span>
