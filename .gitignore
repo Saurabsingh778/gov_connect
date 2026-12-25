@@ -88,3 +88,4 @@ yarn-error.log*
 # ---- OS files ----
 .DS_Store
 Thumbs.dbdata/raw/*_proofs/
+data/
