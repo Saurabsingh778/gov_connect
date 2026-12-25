@@ -1,0 +1,116 @@
+{
+  "scraper_code": "rbi_press_releases",
+  "mode": "LIVE_RSS",
+  "items": [
+    {
+      "external_id": "RBI-ba2d3bff828431ff",
+      "title": "Auction of State Government Securities",
+      "summary": "The following State Governments have offered to sell stock by way of auction, for an aggregate amount of  &#8377;24,800 Crore  (Face Value).                            Sr No            State/UT            Amount to be raised            (&#8377; Crore)            Additional Borrowing (Greenshoe) Option            (&#8377; Crore)            Tenor            (Year)            Type of Auction                              1.            Delhi            500            -            Re-issue of 7.95% Delhi SGS 2035, issued on December 02, 2026             Price                              1000",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64255",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": "Delhi",
+      "amount_inr": null,
+      "severity_or_tag": "SOVEREIGN_DEBT",
+      "published_at": "2026-12-24T18:45:00+00:00"
+    },
+    {
+      "external_id": "RBI-2a721514744c27e0",
+      "title": "RBI Bulletin \u2013 December 2026",
+      "summary": "Today, the Reserve Bank released the  December 2026  issue of its monthly Bulletin. The Bulletin includes three speeches, four articles and current statistics.         The four articles are: I. State of the Economy; II. Monetary Indicators and Their Information Content for Policy: Evidence from Pre- and Post-FIT Regimes; III. Government Finances 2026-27: A Half-Yearly Review; and IV. Complaint Typologies: Insights from the RBI Ombudsman Scheme.         I. State of the Economy         The global economy sustained its expansion in a challenging macroeconomic environment. The global conditions ha",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64254",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "SOVEREIGN_DEBT",
+      "published_at": "2026-12-24T18:20:00+00:00"
+    },
+    {
+      "external_id": "RBI-09ceaa9a9dd7e124",
+      "title": "Auction of 91-Day, 182-Day and 364-Day Treasury Bills",
+      "summary": "Reserve Bank of India announces the auction of Government of India Treasury Bills as per the following details:                            Sr. No.            Treasury Bill            Notified Amount             (&#8377; crore)            Auction Date            Settlement Date                              1            91-Day            8,000            December 30, 2026             (Wednesday)            December 31, 2026             (Thursday)                              2            182-Day            8,000                              3            364-Day            7,000",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64253",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "SOVEREIGN_DEBT",
+      "published_at": "2026-12-24T17:15:00+00:00"
+    },
+    {
+      "external_id": "RBI-fea939987689ddd4",
+      "title": "Reserve Money and Money Supply for the fortnight ended on December 15, 2026",
+      "summary": "The Reserve Bank has today released data on  Reserve Money  and  Money Supply  for the fortnight ended on December 15, 2026.         Ajit Prasad &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;         Deputy General Manager         (Communications)&nbsp;&nbsp;&nbsp;&nbsp;      Press Release: 2026-2027/1774",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64252",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "ROUTINE",
+      "published_at": "2026-12-24T17:05:00+00:00"
+    },
+    {
+      "external_id": "RBI-566b67d3d6076e4a",
+      "title": "Scheme for writing books originally in Hindi on Economics/Banking/Financial subjects - Year 2025-26 - Declaration of Result",
+      "summary": "Reserve Bank of India had invited entries under the captioned scheme vide  Press Release dated August 04, 2026 . On evaluation of the entries received, it has been decided to award the book &lsquo;&#2354;&#2379;&#2325; &#2357;&#2367;&#2340;&#2381;&#2340; (&#2360;&#2367;&#2342;&#2381;&#2343;&#2366;&#2306;&#2340;, &#2357;&#2381;&#2351;&#2357;&#2361;&#2366;&#2352; &#2324;&#2352; &#2360;&#2350;&#2325;&#2366;&#2354;&#2368;&#2344; &#2346;&#2352;&#2367;&#2346;&#2381;&#2352;&#2375;&#2325;&#2381;&#2359;&#2381;&#2351;)&rsquo;, co-authored by Dr. Sagar Sanwariya, Dr. Kanhaiya Lal and Dr. Priyanka Chaudha",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64251",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "ROUTINE",
+      "published_at": "2026-12-24T16:25:00+00:00"
+    },
+    {
+      "external_id": "RBI-836e03ea736f8bf7",
+      "title": "Government Stock - Full Auction Results",
+      "summary": "(Amount in &#8377; Crore)                        Auction Results          6.20% GS 2029*          6.57% GS 2033          7.63% GS 2056          7.50% GOI SGrB 2056                        I.          Notified Amount           9,000          12,000          9,000          3,000                        II.          Competitive Bids Received          &nbsp;          &nbsp;          &nbsp;          &nbsp;                        (i) Number           78          163          235          68                        (ii) Amount          14,298.000          22,276.000          22,500.000          7,916.60",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64250",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "SOVEREIGN_DEBT",
+      "published_at": "2026-12-24T15:25:00+00:00"
+    },
+    {
+      "external_id": "RBI-640cd07471ace52c",
+      "title": "Government Stock - Auction Results: Cut-off",
+      "summary": "&nbsp;          &nbsp;          6.20% GS 2029*          6.57% GS 2033          7.63% GS 2056          7.50% GOI SGrB 2056                        I.          Notified Amount          &#8377;9,000 crore          &#8377;12,000 crore          &#8377;9,000 crore          &#8377;3,000 crore                        II.          Cut off Price (&#8377;) / Implicit Yield at cut-off           98.23/6.9419%          96.59/7.2236%          98.86/7.7269%          97.69/7.6982%                        III.          Amount accepted in the auction          &#8377;2,619.957 crore          &#8377;12,000 crore",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64249",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "SOVEREIGN_DEBT",
+      "published_at": "2026-12-24T14:15:00+00:00"
+    },
+    {
+      "external_id": "RBI-4985089d30eef483",
+      "title": "Result of Underwriting Auction conducted on December 24, 2026",
+      "summary": "In the underwriting auction conducted on December 24, 2026, for Additional Competitive Underwriting (ACU) of the undernoted Government securities, the Reserve Bank of India has set the cut-off rate for underwriting commission payable to Primary Dealers as given below:                            Nomenclature of the Security            Notified Amount           (&#8377; crore)            Minimum Underwriting Commitment (MUC) Amount           (&#8377; crore)            Additional Competitive Underwriting Amount Accepted           (&#8377; crore)            Total Amount underwritten           (&#8",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64248",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "SOVEREIGN_DEBT",
+      "published_at": "2026-12-24T10:00:00+00:00"
+    },
+    {
+      "external_id": "RBI-b56a73d24f9ef122",
+      "title": "Money Market Operations as on December 23, 2026",
+      "summary": "(Amount in \u20b9 crore, Rate in Per cent)                                                                                                                                                                                                                                     MONEY MARKETS @   -->                                                                           Money Markets @                                 Volume  (One Leg)                                Weighted  Average Rate                                Range                                                                                 A",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64247",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "SOVEREIGN_DEBT",
+      "published_at": "2026-12-24T09:00:00+00:00"
+    },
+    {
+      "external_id": "RBI-c53f5dcd1c5d6614",
+      "title": "Treasury Bills: Full Auction Result",
+      "summary": "(Amount in &#8377; crore)                        Auction Results          91-Day*          182-Day          364-Day                        I.          Notified Amount          8,000          8,000          7,000                        II.          Competitive Bids Received          &nbsp;          &nbsp;          &nbsp;                        (i) Number          140          120          119                        (ii) Amount          53,366.550          27,247.590          22,149.000                        III.          Cut-off price (&#8377;) / Yield          98.5001          -          -",
+      "source_url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64246",
+      "ministry_or_agency": "Reserve Bank of India (RBI)",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "SOVEREIGN_DEBT",
+      "published_at": "2026-12-23T15:40:00+00:00"
+    }
+  ]
+}

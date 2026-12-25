@@ -1,0 +1,226 @@
+{
+  "scraper_code": "district_works_portals",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "EGRAM/2026-2027/S-9",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Uttar Pradesh (24,483 of 57,694 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (57,694 GPs), Uttar Pradesh: 24,483 active Gram Panchayats out of 57,694 total GPs (42.44%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Uttar Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-5",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Uttarakhand (1,060 of 7,817 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (7,817 GPs), Uttarakhand: 1,060 active Gram Panchayats out of 7,817 total GPs (13.56%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Uttarakhand",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-23",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Madhya Pradesh (416 of 23,011 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (23,011 GPs), Madhya Pradesh: 416 active Gram Panchayats out of 23,011 total GPs (1.81%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Madhya Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-36",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Telangana (365 of 12,760 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (12,760 GPs), Telangana: 365 active Gram Panchayats out of 12,760 total GPs (2.86%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Telangana",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-21",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Odisha (294 of 6,749 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (6,749 GPs), Odisha: 294 active Gram Panchayats out of 6,749 total GPs (4.36%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Odisha",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-10",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Bihar (287 of 8,051 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (8,051 GPs), Bihar: 287 active Gram Panchayats out of 8,051 total GPs (3.56%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Bihar",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-28",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Andhra Pradesh (243 of 13,330 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (13,330 GPs), Andhra Pradesh: 243 active Gram Panchayats out of 13,330 total GPs (1.82%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Andhra Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-8",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Rajasthan (201 of 14,410 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (14,410 GPs), Rajasthan: 201 active Gram Panchayats out of 14,410 total GPs (1.39%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Rajasthan",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-27",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Maharashtra (191 of 28,090 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (28,090 GPs), Maharashtra: 191 active Gram Panchayats out of 28,090 total GPs (0.68%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Maharashtra",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-19",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 West Bengal (166 of 3,339 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (3,339 GPs), West Bengal: 166 active Gram Panchayats out of 3,339 total GPs (4.97%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "West Bengal",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-6",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Haryana (109 of 6,230 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (6,230 GPs), Haryana: 109 active Gram Panchayats out of 6,230 total GPs (1.75%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Haryana",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-22",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Chhattisgarh (75 of 11,691 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (11,691 GPs), Chhattisgarh: 75 active Gram Panchayats out of 11,691 total GPs (0.64%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Chhattisgarh",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-29",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Karnataka (38 of 5,938 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (5,938 GPs), Karnataka: 38 active Gram Panchayats out of 5,938 total GPs (0.64%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Karnataka",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-24",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Gujarat (24 of 14,608 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (14,608 GPs), Gujarat: 24 active Gram Panchayats out of 14,608 total GPs (0.16%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Gujarat",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-2",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Himachal Pradesh (19 of 3,758 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (3,758 GPs), Himachal Pradesh: 19 active Gram Panchayats out of 3,758 total GPs (0.51%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Himachal Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-3",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Punjab (18 of 13,236 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (13,236 GPs), Punjab: 18 active Gram Panchayats out of 13,236 total GPs (0.14%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Punjab",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-12",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Arunachal Pradesh (16 of 2,108 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (2,108 GPs), Arunachal Pradesh: 16 active Gram Panchayats out of 2,108 total GPs (0.76%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Arunachal Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-32",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Kerala (14 of 941 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (941 GPs), Kerala: 14 active Gram Panchayats out of 941 total GPs (1.49%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Kerala",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-16",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Tripura (12 of 1,194 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (1,194 GPs), Tripura: 12 active Gram Panchayats out of 1,194 total GPs (1.01%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Tripura",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    },
+    {
+      "external_id": "EGRAM/2026-2027/S-20",
+      "title": "eGramSwaraj FY2026-27 Ongoing Panchayat Works \u2014 Jharkhand (11 of 4,345 GPs active)",
+      "summary": "Ministry of Panchayati Raj (eGramSwaraj) live FY2026-27 physical progress for All Districts (4,345 GPs), Jharkhand: 11 active Gram Panchayats out of 4,345 total GPs (0.25%).",
+      "source_url": "https://egramswaraj.gov.in/ongoingActivityReport.do",
+      "ministry_or_agency": "Ministry of Panchayati Raj (eGramSwaraj)",
+      "state": "Jharkhand",
+      "amount_inr": null,
+      "severity_or_tag": "SCHEME_EGRAMSWARAJ",
+      "published_at": null
+    }
+  ]
+}

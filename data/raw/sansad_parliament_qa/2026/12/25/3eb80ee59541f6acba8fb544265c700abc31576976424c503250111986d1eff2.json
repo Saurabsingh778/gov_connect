@@ -1,0 +1,226 @@
+{
+  "scraper_code": "sansad_parliament_qa",
+  "mode": "LIVE_HTTP",
+  "items": [
+    {
+      "external_id": "PQA-LO-852",
+      "title": "[Lok Sabha Unstarred Q.852] Projects Sanctioned under RDSS in Barmer",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.852 PDF answer (Ministry of Power). Districts: Barmer, In Barmer.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU852_hqNlMX.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Power",
+      "state": "Rajasthan",
+      "amount_inr": "186930000000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-828",
+      "title": "[Lok Sabha Unstarred Q.828] Strengthening of Flight Training Infrastructure",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.828 PDF answer (CIVIL AVIATION).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU828_pnoLuu.pdf?source=lsapps",
+      "ministry_or_agency": "CIVIL AVIATION",
+      "state": "Telangana",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-811",
+      "title": "[Lok Sabha Unstarred Q.811] Strengthening of Flight Services",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.811 PDF answer (CIVIL AVIATION). Districts: Davanagere.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU811_cwU2HK.pdf?source=lsapps",
+      "ministry_or_agency": "CIVIL AVIATION",
+      "state": "Karnataka",
+      "amount_inr": "51730000000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-641",
+      "title": "[Lok Sabha Unstarred Q.641] Poor Mobile Coverage and Shortage of Tower in Erode and Namakkal Districts",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.641 PDF answer (Ministry of Communications). Districts: Erode, Namakkal.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU641_eoMdJu.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Communications",
+      "state": "Tamil Nadu",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-614",
+      "title": "[Lok Sabha Unstarred Q.614] Strengthening Mobile Network and Telecommunications Infrastructure in Rural Areas",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.614 PDF answer (Ministry of Communications). Districts: Beed.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU614_3j6Cnb.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Communications",
+      "state": "Maharashtra",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-890",
+      "title": "[Lok Sabha Unstarred Q.890] Strengthening Road Safety through Safety Audits",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.890 PDF answer (Ministry of Road Transport & Highways).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU890_9PtmmN.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": "Uttar Pradesh",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-878",
+      "title": "[Lok Sabha Unstarred Q.878] Projects Sanctioned under Namami Gange Programme in Bhagalpur",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.878 PDF answer (Ministry of Jal Shakti). Districts: Bhagalpur.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU878_VxVxkV.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Jal Shakti",
+      "state": "Bihar",
+      "amount_inr": "6411200000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-832",
+      "title": "[Lok Sabha Unstarred Q.832] Strengthening Road Safety on National Highways",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.832 PDF answer (Ministry of Road Transport & Highways).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU832_bVlXZe.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": "Tamil Nadu",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-715",
+      "title": "[Lok Sabha Unstarred Q.715] Funds Sanctioned under PMFME Scheme",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.715 PDF answer (FOOD PROCESSING INDUSTRIES). Districts: Bulandshahr, Bhadrak, Balasore, Bokaro, Chatra.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU715_kPUbbN.pdf?source=lsapps",
+      "ministry_or_agency": "FOOD PROCESSING INDUSTRIES",
+      "state": "Jammu and Kashmir",
+      "amount_inr": "11149800000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-615",
+      "title": "[Lok Sabha Unstarred Q.615] Vacancies in Reserved Posts in ISRO",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.615 PDF answer (SPACE).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU615_BHP4JT.pdf?source=lsapps",
+      "ministry_or_agency": "SPACE",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-573",
+      "title": "[Lok Sabha Unstarred Q.573] Strengthening Domestic Renewable Energy Supply Chain",
+      "summary": "Official Ministry-signed Lok Sabha Unstarred Q.573 PDF answer (Ministry of Power).",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU573_Y71daV.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Power",
+      "state": "Andhra Pradesh",
+      "amount_inr": "181000000000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-79",
+      "title": "[Lok Sabha Starred Q.79] National Highway Projects in Odisha",
+      "summary": "Official Ministry-signed Lok Sabha Starred Q.79 PDF answer (Ministry of Road Transport & Highways). Districts: Kendrapada, In Kendrapada, Koraput.",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AS79_5Lsfi4.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": "Odisha",
+      "amount_inr": "83007900000.00",
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-919",
+      "title": "[Lok Sabha Unstarred Q.919] Implementation of Bharatmala Pariyojana in Karnataka",
+      "summary": "Implementation of Bharatmala Pariyojana in Karnataka",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU919_E0P5Oc.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": "Karnataka",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-894",
+      "title": "[Lok Sabha Unstarred Q.894] National Highway Projects in Telangana",
+      "summary": "National Highway Projects in Telangana",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU894_Tfobp2.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": "Telangana",
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-881",
+      "title": "[Lok Sabha Unstarred Q.881] Drainage along National Highway-727",
+      "summary": "Drainage along National Highway-727",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU881_z4eLbO.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-879",
+      "title": "[Lok Sabha Unstarred Q.879] Status of National Highways in Bulandshahr",
+      "summary": "Status of National Highways in Bulandshahr",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU879_O01iPl.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-851",
+      "title": "[Lok Sabha Unstarred Q.851] Construction of Service Roads on National Highway-48",
+      "summary": "Construction of Service Roads on National Highway-48",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU851_5LiEQ2.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-836",
+      "title": "[Lok Sabha Unstarred Q.836] Dues under ST Scholarship Schemes",
+      "summary": "Dues under ST Scholarship Schemes",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU836_Bu9Qi3.pdf?source=lsapps",
+      "ministry_or_agency": "TRIBAL AFFAIRS",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-816",
+      "title": "[Lok Sabha Unstarred Q.816] Development of National Highways",
+      "summary": "Development of National Highways",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU816_gMMNNk.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "external_id": "PQA-LO-813",
+      "title": "[Lok Sabha Unstarred Q.813] Performance-Rating Framework for National Highway Corridors",
+      "summary": "Performance-Rating Framework for National Highway Corridors",
+      "source_url": "https://sansad.in/getFile/lsapps/loksabhaquestions/annex/189/AU813_eIOaHf.pdf?source=lsapps",
+      "ministry_or_agency": "Ministry of Road Transport & Highways",
+      "state": null,
+      "amount_inr": null,
+      "severity_or_tag": "PARLIAMENT_DISCLOSURE",
+      "published_at": "2026-12-24T00:00:00+00:00"
+    }
+  ]
+}
